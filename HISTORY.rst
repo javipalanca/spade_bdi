@@ -2,6 +2,15 @@
 History
 =======
 
+Unreleased
+----------
+* Fixed parsing of message arguments containing commas, escaped quotes, and nested structures.
+* Predicates without arguments now consistently return an empty tuple of arguments.
+* Malformed argument lists with unbalanced delimiters or missing arguments now raise ValueError.
+* Reject invalid incoming messages without stopping BDI reasoning.
+* Parse nested AgentSpeak terms and preserve structured belief arguments.
+* Pin GitHub Actions to immutable commits.
+
 0.3.3 (2026-07-21)
 ------------------
 * Updated to SPADE 4.1.4
