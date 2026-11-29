@@ -41,6 +41,12 @@ Managing Beliefs
        current_belief = agent.bdi.get_belief("key")
        all_beliefs = agent.bdi.get_beliefs()
 
+   ``get_belief_value("key")`` returns the first matching belief's arguments as
+   a tuple of strings, preserving commas and nested terms within each argument.
+   It returns an empty tuple for a belief without arguments and ``None`` if no
+   matching belief group exists. An empty matching group raises
+   ``BeliefNotInitiated``, as with ``get_belief``.
+
 3. **Removing Beliefs**:
    - Beliefs can be dynamically removed using the `remove_belief` method.
    - **Example Code**:
