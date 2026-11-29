@@ -4,7 +4,7 @@ from spade_bdi.utils import parse_literal
 
 
 testdata = [
-    ("predicate", "predicate", ()),
+    ("predicate", "predicate", ""),
     ("foo(42)", "foo", (42,)),
     ("foo('bar')", "foo", ("bar",)),
     ("foo(1, 2)", "foo", (1, 2)),
