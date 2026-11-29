@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Managing Lists in AgentSpeak &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>Managing Lists in AgentSpeak &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="_static/documentation_options.js?v=1e28cc32"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -100,34 +100,39 @@
 <section id="basic-operations-on-lists">
 <h2>Basic Operations on Lists<a class="headerlink" href="#basic-operations-on-lists" title="Link to this heading"></a></h2>
 <ol class="arabic">
-<li><p><strong>Accessing Elements</strong>:
-- The first element of the list (head) and the rest (tail) can be accessed using list decomposition.
-- <strong>Example</strong>:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+!process_list([Head|Tail]) : true &lt;-
+<li><p><strong>Accessing Elements</strong>:</p>
+<ul>
+<li><p>The first element of the list (head) and the rest (tail) can be accessed using list decomposition.</p></li>
+<li><p><strong>Example</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+!process_list([Head|Tail]) : true &lt;-
     .print(&quot;Processing&quot;, Head);
     !process_list(Tail).
 </pre></div>
 </div>
-</div></blockquote>
 </li>
-<li><p><strong>Adding Elements</strong>:
-- AgentSpeak does not have a direct operation for adding elements, but this can be achieved by updating a list.
-- <strong>Example</strong>:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+!add_element(Element) : list([List]) &lt;-
+</ul>
+</li>
+<li><p><strong>Adding Elements</strong>:</p>
+<ul>
+<li><p>AgentSpeak does not have a direct operation for adding elements, but this can be achieved by updating a list.</p></li>
+<li><p><strong>Example</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+!add_element(Element) : list([List]) &lt;-
     -+list([Element|List]).
 </pre></div>
 </div>
-</div></blockquote>
 </li>
-<li><p><strong>Removing Elements</strong>:
-- Similar to adding elements, removing requires updating the list without the element to be removed.
-- <strong>Example</strong>:</p>
+</ul>
+</li>
+<li><p><strong>Removing Elements</strong>:</p>
+<ul>
+<li><p>Similar to adding elements, removing requires updating the list without the element to be removed.</p></li>
+<li><p><strong>Example</strong>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+!remove_element(Element) : list([Element|Tail]) &lt;-
     -+list([Tail]).
 </pre></div>
 </div>
+</li>
+</ul>
 </li>
 </ol>
 </section>

@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spade-BDI &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>Spade-BDI &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="_static/documentation_options.js?v=1e28cc32"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -46,9 +46,9 @@
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Spade-BDI</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#features">Features</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#examples">Examples</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id1">Examples</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#credits">Credits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#installing-spade-bdi">Installing SPADE-BDI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example">Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#acknowledgements">Acknowledgements</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
@@ -90,9 +90,9 @@
              
   <section id="spade-bdi">
 <h1>Spade-BDI<a class="headerlink" href="#spade-bdi" title="Link to this heading"></a></h1>
-<a class="reference external image-reference" href="https://pypi.python.org/pypi/spade"><img alt="https://img.shields.io/pypi/v/spade_bdi.svg" src="https://img.shields.io/pypi/v/spade_bdi.svg" />
+<a class="reference external image-reference" href="https://pypi.org/project/spade-bdi/"><img alt="https://img.shields.io/pypi/v/spade_bdi.svg" src="https://img.shields.io/pypi/v/spade_bdi.svg" />
 </a>
-<a class="reference external image-reference" href="https://pypi.python.org/pypi/spade_bdi"><img alt="https://img.shields.io/pypi/pyversions/spade_bdi.svg" src="https://img.shields.io/pypi/pyversions/spade_bdi.svg" />
+<a class="reference external image-reference" href="https://pypi.org/project/spade-bdi/"><img alt="https://img.shields.io/pypi/pyversions/spade_bdi.svg" src="https://img.shields.io/pypi/pyversions/spade_bdi.svg" />
 </a>
 <a class="reference external image-reference" href="https://opensource.org/licenses/MIT"><img alt="MIT License" src="https://img.shields.io/pypi/l/spade_bdi" />
 </a>
@@ -100,7 +100,7 @@
 </a>
 <a class="reference external image-reference" href="https://spade-bdi.readthedocs.io?badge=latest"><img alt="Documentation Status" src="https://readthedocs.org/projects/spade_bdi/badge/?version=latest" />
 </a>
-<a class="reference external image-reference" href="https://pypi.python.org/pypi/spade_bdi"><img alt="https://img.shields.io/pypi/format/spade_bdi.svg" src="https://img.shields.io/pypi/format/spade_bdi.svg" />
+<a class="reference external image-reference" href="https://pypi.org/project/spade-bdi/"><img alt="https://img.shields.io/pypi/format/spade_bdi.svg" src="https://img.shields.io/pypi/format/spade_bdi.svg" />
 </a>
 <a class="reference external image-reference" href="https://coveralls.io/github/javipalanca/spade_bdi"><img alt="https://coveralls.io/repos/github/javipalanca/spade_bdi/badge.svg" src="https://coveralls.io/repos/github/javipalanca/spade_bdi/badge.svg" />
 </a>
@@ -112,98 +112,58 @@
 <section id="features">
 <h2>Features<a class="headerlink" href="#features" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Create agents that parse and execute an ASL file written in AgentSpeak.</p></li>
-<li><p>Supports Agentspeak-like BDI behaviours.</p></li>
+<li><p>Create agents that parse and execute AgentSpeak ASL files.</p></li>
+<li><p>Manage beliefs and goals from Python or AgentSpeak.</p></li>
 <li><p>Add custom actions and functions.</p></li>
-<li><p>Send TELL, UNTELL and ACHIEVE  KQML performatives.</p></li>
+<li><p>Exchange beliefs, goals and plans using <code class="docutils literal notranslate"><span class="pre">tell</span></code>, <code class="docutils literal notranslate"><span class="pre">untell</span></code>, <code class="docutils literal notranslate"><span class="pre">achieve</span></code>,
+<code class="docutils literal notranslate"><span class="pre">unachieve</span></code>, <code class="docutils literal notranslate"><span class="pre">tellHow</span></code>, <code class="docutils literal notranslate"><span class="pre">untellHow</span></code> and <code class="docutils literal notranslate"><span class="pre">askHow</span></code>.</p></li>
+<li><p>Handle structured message arguments and share matching plans between agents.</p></li>
 </ul>
+<p>Only exchange plans with trusted agents: receiving a plan can change an
+agent’s behaviour.</p>
 </section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading"></a></h2>
-<p>basic.py:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<section id="installing-spade-bdi">
+<h2>Installing SPADE-BDI<a class="headerlink" href="#installing-spade-bdi" title="Link to this heading"></a></h2>
+<p>SPADE-BDI supports Python 3.10 through 3.14 and requires an XMPP server.
+Install the latest published release with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pip</span> <span class="n">install</span> <span class="n">spade_bdi</span>
+</pre></div>
+</div>
+</section>
+<section id="example">
+<h2>Example<a class="headerlink" href="#example" title="Link to this heading"></a></h2>
+<p>Create a <code class="docutils literal notranslate"><span class="pre">basic.asl</span></code> file:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>!start.
++!start &lt;- +car(red).
+</pre></div>
+</div>
+<p>Then start the agent with credentials for your XMPP server:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">spade</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spade_bdi.bdi</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDIAgent</span>
 
-<span class="n">server</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">&quot;Please enter the XMPP server address: &quot;</span><span class="p">)</span>
-<span class="n">password</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">&quot;Please enter the password: &quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">&quot;XMPP server: &quot;</span><span class="p">)</span>
+    <span class="n">password</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">&quot;Password: &quot;</span><span class="p">)</span>
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;basicagent@</span><span class="si">{</span><span class="n">server</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">password</span><span class="p">,</span> <span class="s2">&quot;basic.asl&quot;</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">agent</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">())</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">agent</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
 
-<span class="n">a</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="s2">&quot;BasicAgent@&quot;</span> <span class="o">+</span> <span class="n">server</span><span class="p">,</span> <span class="n">password</span><span class="p">,</span> <span class="s2">&quot;basic.asl&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">,</span> <span class="s2">&quot;big&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">))</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s1">&#39;blue&#39;</span><span class="p">,</span> <span class="s2">&quot;big&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">())</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s1">&#39;yellow&#39;</span><span class="p">)</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">spade</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </pre></div>
 </div>
-<p>basic.asl:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>!start.
-
-+!start &lt;-
-    +car(red);
-    .a_function(3,W);
-    .print(&quot;w =&quot;, W);
-    literal_function(red,Y);
-    .print(&quot;Y =&quot;, Y);
-    .custom_action(8);
-    +truck(blue).
-
-+car(Color)
- &lt;- .print(&quot;The car is &quot;,Color).
-</pre></div>
-</div>
+<p>See the <a class="reference external" href="https://github.com/javipalanca/spade_bdi/tree/master/examples">examples</a>
+and documentation for messaging, custom actions and further examples.</p>
 </section>
-<section id="id1">
-<h2>Examples<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<p>basic.py:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spade_bdi.bdi</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDIAgent</span>
-
-<span class="n">server</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">&quot;Please enter the XMPP server address: &quot;</span><span class="p">)</span>
-<span class="n">password</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">&quot;Please enter the password: &quot;</span><span class="p">)</span>
-
-<span class="n">a</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="s2">&quot;BasicAgent@&quot;</span> <span class="o">+</span> <span class="n">server</span><span class="p">,</span> <span class="n">password</span><span class="p">,</span> <span class="s2">&quot;basic.asl&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">,</span> <span class="s2">&quot;big&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">))</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s1">&#39;blue&#39;</span><span class="p">,</span> <span class="s2">&quot;big&quot;</span><span class="p">)</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">print_beliefs</span><span class="p">()</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">())</span>
-<span class="n">a</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s1">&#39;yellow&#39;</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>basic.asl:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>!start.
-
-+!start &lt;-
-    +car(red);
-    .a_function(3,W);
-    .print(&quot;w =&quot;, W);
-    literal_function(red,Y);
-    .print(&quot;Y =&quot;, Y);
-    .custom_action(8);
-    +truck(blue).
-
-+car(Color)
- &lt;- .print(&quot;The car is &quot;,Color).
-</pre></div>
-</div>
-</section>
-<section id="credits">
-<h2>Credits<a class="headerlink" href="#credits" title="Link to this heading"></a></h2>
+<section id="acknowledgements">
+<h2>Acknowledgements<a class="headerlink" href="#acknowledgements" title="Link to this heading"></a></h2>
 <p>This package was created with <a class="reference external" href="https://github.com/audreyr/cookiecutter">Cookiecutter</a> and the <a class="reference external" href="https://github.com/audreyr/cookiecutter-pypackage">audreyr/cookiecutter-pypackage</a> project template.</p>
 </section>
 </section>

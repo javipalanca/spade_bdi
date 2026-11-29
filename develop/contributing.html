@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contributing &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>Contributing &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="_static/documentation_options.js?v=1e28cc32"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -205,15 +205,22 @@ and make sure that the tests pass for all supported Python versions.</p></li>
 </section>
 <section id="deploying">
 <h2>Deploying<a class="headerlink" href="#deploying" title="Link to this heading"></a></h2>
-<p>A reminder for the maintainers on how to deploy.
-Make sure all your changes are committed (including an entry in HISTORY.rst).
-Then run:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>bumpversion<span class="w"> </span>patch<span class="w"> </span><span class="c1"># possible: major / minor / patch</span>
-$<span class="w"> </span>git<span class="w"> </span>push
-$<span class="w"> </span>git<span class="w"> </span>push<span class="w"> </span>--tags
+<p>Prepare a release on a release branch with a clean worktree, then bump the
+version:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>dev<span class="w"> </span>bump-my-version<span class="w"> </span>bump<span class="w"> </span>patch<span class="w"> </span>--no-commit<span class="w"> </span>--no-tag
 </pre></div>
 </div>
-<p>Travis will then deploy to PyPI if tests pass.</p>
+<p>Update <code class="docutils literal notranslate"><span class="pre">README.rst</span></code> and <code class="docutils literal notranslate"><span class="pre">HISTORY.rst</span></code>, replace the release’s <code class="docutils literal notranslate"><span class="pre">unreleased</span></code>
+label with its publication date when known, then validate the package:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>uv<span class="w"> </span>lock
+$<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>dev<span class="w"> </span>pytest
+$<span class="w"> </span>uv<span class="w"> </span>build
+</pre></div>
+</div>
+<p>Review and commit the changes before merging the release. Create the release
+tag and publish the package only after the release is approved. The GitHub
+Actions workflows run checks and documentation deployment; they do not
+automatically publish the package to PyPI.</p>
 </section>
 </section>
 

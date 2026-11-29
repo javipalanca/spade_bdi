@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creating a BDI Agent in SPADE &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>Creating a BDI Agent in SPADE &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="_static/documentation_options.js?v=1e28cc32"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -94,9 +94,9 @@ This section provides a guide on setting up and managing a BDI agent in SPADE.</
 <section id="initial-setup-of-a-bdi-agent">
 <h2>Initial Setup of a BDI Agent<a class="headerlink" href="#initial-setup-of-a-bdi-agent" title="Link to this heading"></a></h2>
 <ol class="arabic">
-<li><p><strong>Agent Creation</strong>:
-- To create a BDI agent, you need to define its Jabber Identifier (JID) and password. The agent is also associated with an AgentSpeak file that defines its initial behaviors.</p>
+<li><p><strong>Agent Creation</strong>:</p>
 <ul>
+<li><p>To create a BDI agent, you need to define its Jabber Identifier (JID) and password. The agent is also associated with an AgentSpeak file that defines its initial behaviors.</p></li>
 <li><p><strong>Initialization Code</strong>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spade</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDIAgent</span>
 <span class="n">agent</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="s2">&quot;youragent@yourserver.com&quot;</span><span class="p">,</span> <span class="s2">&quot;password&quot;</span><span class="p">,</span> <span class="s2">&quot;initial_plan.asl&quot;</span><span class="p">)</span>
@@ -116,38 +116,41 @@ This section provides a guide on setting up and managing a BDI agent in SPADE.</
 <section id="managing-beliefs">
 <h2>Managing Beliefs<a class="headerlink" href="#managing-beliefs" title="Link to this heading"></a></h2>
 <ol class="arabic">
-<li><p><strong>Setting Beliefs</strong>:
-- Beliefs represent the agent’s knowledge about the world and can be added or updated using the <cite>set_belief</cite> method.
-- <strong>Example Code</strong>:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">)</span>
+<li><p><strong>Setting Beliefs</strong>:</p>
+<ul>
+<li><p>Beliefs represent the agent’s knowledge about the world and can be added or updated using the <cite>set_belief</cite> method.</p></li>
+<li><p><strong>Example Code</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
-</div></blockquote>
 </li>
-<li><p><strong>Retrieving Beliefs</strong>:
-- To access the current beliefs of the agent, use methods like <cite>get_belief</cite> or <cite>get_beliefs</cite>.
-- <strong>Example Code</strong>:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">current_belief</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">)</span>
+</ul>
+</li>
+<li><p><strong>Retrieving Beliefs</strong>:</p>
+<ul>
+<li><p>To access the current beliefs of the agent, use methods like <cite>get_belief</cite> or <cite>get_beliefs</cite>.</p></li>
+<li><p><strong>Example Code</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">current_belief</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">)</span>
 <span class="n">all_beliefs</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">()</span>
 </pre></div>
 </div>
-</div></blockquote>
+</li>
+</ul>
 <p><code class="docutils literal notranslate"><span class="pre">get_belief_value(&quot;key&quot;)</span></code> returns the first matching belief’s arguments as
 a tuple of strings, preserving commas and nested terms within each argument.
 It returns an empty tuple for a belief without arguments and <code class="docutils literal notranslate"><span class="pre">None</span></code> if no
 matching belief group exists. An empty matching group raises
 <code class="docutils literal notranslate"><span class="pre">BeliefNotInitiated</span></code>, as with <code class="docutils literal notranslate"><span class="pre">get_belief</span></code>.</p>
 </li>
-<li><p><strong>Removing Beliefs</strong>:
-- Beliefs can be dynamically removed using the <cite>remove_belief</cite> method.
-- <strong>Example Code</strong>:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">)</span>
+<li><p><strong>Removing Beliefs</strong>:</p>
+<ul>
+<li><p>Beliefs can be dynamically removed using the <cite>remove_belief</cite> method.</p></li>
+<li><p><strong>Example Code</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;key&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
-</div></blockquote>
+</li>
+</ul>
 </li>
 </ol>
 <p>Creating a BDI agent in SPADE involves initializing the agent with its credentials and defining its initial set of beliefs and plans.
