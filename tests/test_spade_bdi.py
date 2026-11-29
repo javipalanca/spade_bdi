@@ -1,8 +1,10 @@
+import asyncio
 from collections import deque
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch, mock_open
 
 import pytest
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from spade_bdi.bdi import BDIAgent
 from spade_bdi.bdi_behaviour import BDIBehaviour
@@ -147,3 +149,15 @@ def test_load_asl_preserves_original_plan_source(bdi_agent, tmp_path):
 
     plans = next(iter(bdi_agent.bdi_agent.plans.values()))
     assert "hello(person(X)) : ready(X)" in plans[0]._spade_bdi_source
+
+
+def test_async_database_connection_is_available():
+    async def run():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        try:
+            async with engine.connect() as connection:
+                await connection.exec_driver_sql("SELECT 1")
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run())

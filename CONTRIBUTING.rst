@@ -117,12 +117,19 @@ $ py.test tests.test_spade_bdi
 Deploying
 ---------
 
-A reminder for the maintainers on how to deploy.
-Make sure all your changes are committed (including an entry in HISTORY.rst).
-Then run::
+Prepare a release on a release branch with a clean worktree, then bump the
+version::
 
-$ bumpversion patch # possible: major / minor / patch
-$ git push
-$ git push --tags
+    $ uv run --extra dev bump-my-version bump patch --no-commit --no-tag
 
-Travis will then deploy to PyPI if tests pass.
+Update ``README.rst`` and ``HISTORY.rst``, replace the release's ``unreleased``
+label with its publication date when known, then validate the package::
+
+    $ uv lock
+    $ uv run --extra dev pytest
+    $ uv build
+
+Review and commit the changes before merging the release. Create the release
+tag and publish the package only after the release is approved. The GitHub
+Actions workflows run checks and documentation deployment; they do not
+automatically publish the package to PyPI.

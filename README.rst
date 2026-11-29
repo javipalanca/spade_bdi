@@ -3,10 +3,10 @@ Spade-BDI
 =========
 
 .. image:: https://img.shields.io/pypi/v/spade_bdi.svg
-        :target: https://pypi.python.org/pypi/spade
+        :target: https://pypi.org/project/spade-bdi/
 
 .. image:: https://img.shields.io/pypi/pyversions/spade_bdi.svg
-    :target: https://pypi.python.org/pypi/spade_bdi
+    :target: https://pypi.org/project/spade-bdi/
 
 .. image:: https://img.shields.io/pypi/l/spade_bdi
     :target: https://opensource.org/licenses/MIT
@@ -21,7 +21,7 @@ Spade-BDI
         :alt: Documentation Status
 
 .. image:: https://img.shields.io/pypi/format/spade_bdi.svg
-    :target: https://pypi.python.org/pypi/spade_bdi
+    :target: https://pypi.org/project/spade-bdi/
 
 .. image:: https://coveralls.io/repos/github/javipalanca/spade_bdi/badge.svg
     :target: https://coveralls.io/github/javipalanca/spade_bdi
@@ -38,101 +38,60 @@ Create hybrid agents with a BDI layer for the SPADE MAS Platform.
 Features
 --------
 
-* Create agents that parse and execute an ASL file written in AgentSpeak.
-* Supports Agentspeak-like BDI behaviours.
+* Create agents that parse and execute AgentSpeak ASL files.
+* Manage beliefs and goals from Python or AgentSpeak.
 * Add custom actions and functions.
-* Send TELL, UNTELL and ACHIEVE  KQML performatives.
+* Exchange beliefs, goals and plans using ``tell``, ``untell``, ``achieve``,
+  ``unachieve``, ``tellHow``, ``untellHow`` and ``askHow``.
+* Handle structured message arguments and share matching plans between agents.
 
-Examples
---------
+Only exchange plans with trusted agents: receiving a plan can change an
+agent's behaviour.
 
-basic.py::
+Installing SPADE-BDI
+--------------------
 
-    import getpass
-    from spade_bdi.bdi import BDIAgent
+SPADE-BDI supports Python 3.10 through 3.14 and requires an XMPP server.
+Install the latest published release with::
 
-    server = input("Please enter the XMPP server address: ")
-    password = getpass.getpass("Please enter the password: ")
+    pip install spade_bdi
 
-    a = BDIAgent("BasicAgent@" + server, password, "basic.asl")
-    a.start()
-
-    a.bdi.set_belief("car", "blue", "big")
-    a.bdi.print_beliefs()
-
-    print(a.bdi.get_belief("car"))
-    a.bdi.print_beliefs()
-
-    a.bdi.remove_belief("car", 'blue', "big")
-    a.bdi.print_beliefs()
-
-    print(a.bdi.get_beliefs())
-    a.bdi.set_belief("car", 'yellow')
-
-
-basic.asl::
-
-    !start.
-
-    +!start <-
-        +car(red);
-        .a_function(3,W);
-        .print("w =", W);
-        literal_function(red,Y);
-        .print("Y =", Y);
-        .custom_action(8);
-        +truck(blue).
-
-    +car(Color)
-     <- .print("The car is ",Color).
-
-
-Examples
---------
-
-basic.py::
-
-    import getpass
-    from spade_bdi.bdi import BDIAgent
-
-    server = input("Please enter the XMPP server address: ")
-    password = getpass.getpass("Please enter the password: ")
-
-    a = BDIAgent("BasicAgent@" + server, password, "basic.asl")
-    a.start()
-
-    a.bdi.set_belief("car", "blue", "big")
-    a.bdi.print_beliefs()
-
-    print(a.bdi.get_belief("car"))
-    a.bdi.print_beliefs()
-
-    a.bdi.remove_belief("car", 'blue', "big")
-    a.bdi.print_beliefs()
-
-    print(a.bdi.get_beliefs())
-    a.bdi.set_belief("car", 'yellow')
-
-
-basic.asl::
-
-    !start.
-
-    +!start <-
-        +car(red);
-        .a_function(3,W);
-        .print("w =", W);
-        literal_function(red,Y);
-        .print("Y =", Y);
-        .custom_action(8);
-        +truck(blue).
-
-    +car(Color)
-     <- .print("The car is ",Color).
-
-
-Credits
+Example
 -------
+
+Create a ``basic.asl`` file::
+
+    !start.
+    +!start <- +car(red).
+
+Then start the agent with credentials for your XMPP server::
+
+    import asyncio
+    import getpass
+
+    import spade
+    from spade_bdi.bdi import BDIAgent
+
+    async def main():
+        server = input("XMPP server: ")
+        password = getpass.getpass("Password: ")
+        agent = BDIAgent(f"basicagent@{server}", password, "basic.asl")
+        await agent.start()
+        try:
+            await asyncio.sleep(1)
+            print(agent.bdi.get_beliefs())
+        finally:
+            await agent.stop()
+
+    if __name__ == "__main__":
+        spade.run(main())
+
+See the `examples <https://github.com/javipalanca/spade_bdi/tree/master/examples>`_
+and documentation for messaging, custom actions and further examples.
+
+
+Acknowledgements
+----------------
 
 This package was created with Cookiecutter_ and the `audreyr/cookiecutter-pypackage`_ project template.
 
