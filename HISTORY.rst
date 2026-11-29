@@ -2,7 +2,7 @@
 History
 =======
 
-0.3.4 (unreleased)
+0.3.4 (2026-11-29)
 ------------------
 * Fixed message parsing for quoted strings, escaped characters, lists and nested
   AgentSpeak terms.
