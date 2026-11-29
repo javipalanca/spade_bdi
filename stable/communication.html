@@ -144,6 +144,9 @@ Here are the key illocutions used in AgentSpeak:</p>
 </li>
 </ul>
 <p>Each of these illocutions plays a vital role in the communication protocol within a multi-agent system, allowing agents to share knowledge, coordinate actions, and update each other on changes in beliefs or plans. When designing AgentSpeak agents, it is crucial to implement these illocutions correctly to ensure effective and coherent agent interactions.</p>
+<p>Malformed messages and unknown illocutions are logged and rejected without
+stopping the BDI behaviour. This does not authorize senders: deployments must
+still restrict which agents may send messages and change beliefs or plans.</p>
 </section>
 </section>
 </section>

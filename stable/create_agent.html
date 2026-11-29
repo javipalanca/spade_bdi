@@ -134,6 +134,11 @@ This section provides a guide on setting up and managing a BDI agent in SPADE.</
 </pre></div>
 </div>
 </div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">get_belief_value(&quot;key&quot;)</span></code> returns the first matching belief’s arguments as
+a tuple of strings, preserving commas and nested terms within each argument.
+It returns an empty tuple for a belief without arguments and <code class="docutils literal notranslate"><span class="pre">None</span></code> if no
+matching belief group exists. An empty matching group raises
+<code class="docutils literal notranslate"><span class="pre">BeliefNotInitiated</span></code>, as with <code class="docutils literal notranslate"><span class="pre">get_belief</span></code>.</p>
 </li>
 <li><p><strong>Removing Beliefs</strong>:
 - Beliefs can be dynamically removed using the <cite>remove_belief</cite> method.
