@@ -1,7 +1,10 @@
+import asyncio
 from collections import deque
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch, mock_open
 
 import pytest
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from spade_bdi.bdi import BDIAgent
 from spade_bdi.bdi_behaviour import BDIBehaviour
@@ -104,12 +107,16 @@ def test_load_asl(bdi_agent):
     asl_payload = "!start. +!start : true <- .print('hola')."
     mock_file = mock_open(read_data=asl_payload)
     bdi_agent.bdi_env = MagicMock()
+    bdi_agent.bdi_env._build_agent.return_value = (
+        SimpleNamespace(plans=[]),
+        MagicMock(),
+    )
 
     with patch("spade_bdi.bdi.open", mock_file):
         bdi_agent._load_asl()
 
     mock_file.assert_called_once_with(bdi_agent.asl_file)
-    bdi_agent.bdi_env.build_agent.assert_called_once_with(
+    bdi_agent.bdi_env._build_agent.assert_called_once_with(
         mock_file(), bdi_agent.bdi_actions, name="test"
     )
     assert bdi_agent.bdi_agent.name == "test@localhost"
@@ -132,3 +139,25 @@ def test_load_asl_not_found(bdi_agent):
         mock_logger.info.assert_called_once_with(
             "Warning: ASL specified for test@localhost does not exist. Disabling BDI."
         )
+
+
+def test_load_asl_preserves_original_plan_source(bdi_agent, tmp_path):
+    source = tmp_path / "agent.asl"
+    source.write_text("+!hello(person(X)) : ready(X) <- +greeted(X).")
+
+    bdi_agent.set_asl(str(source))
+
+    plans = next(iter(bdi_agent.bdi_agent.plans.values()))
+    assert "hello(person(X)) : ready(X)" in plans[0]._spade_bdi_source
+
+
+def test_async_database_connection_is_available():
+    async def run():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        try:
+            async with engine.connect() as connection:
+                await connection.exec_driver_sql("SELECT 1")
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run())

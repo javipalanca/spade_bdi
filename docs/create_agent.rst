@@ -10,10 +10,10 @@ Initial Setup of a BDI Agent
 ============================
 
 1. **Agent Creation**:
+
    - To create a BDI agent, you need to define its Jabber Identifier (JID) and password. The agent is also associated with an AgentSpeak file that defines its initial behaviors.
 
-   - **Initialization Code**:
-     ::
+   - **Initialization Code**::
 
        from spade import BDIAgent
        agent = BDIAgent("youragent@yourserver.com", "password", "initial_plan.asl")
@@ -27,24 +27,33 @@ Managing Beliefs
 ================
 
 1. **Setting Beliefs**:
+
    - Beliefs represent the agent's knowledge about the world and can be added or updated using the `set_belief` method.
-   - **Example Code**:
-     ::
+
+   - **Example Code**::
 
        agent.bdi.set_belief("key", "value")
 
 2. **Retrieving Beliefs**:
+
    - To access the current beliefs of the agent, use methods like `get_belief` or `get_beliefs`.
-   - **Example Code**:
-     ::
+
+   - **Example Code**::
 
        current_belief = agent.bdi.get_belief("key")
        all_beliefs = agent.bdi.get_beliefs()
 
+   ``get_belief_value("key")`` returns the first matching belief's arguments as
+   a tuple of strings, preserving commas and nested terms within each argument.
+   It returns an empty tuple for a belief without arguments and ``None`` if no
+   matching belief group exists. An empty matching group raises
+   ``BeliefNotInitiated``, as with ``get_belief``.
+
 3. **Removing Beliefs**:
+
    - Beliefs can be dynamically removed using the `remove_belief` method.
-   - **Example Code**:
-     ::
+
+   - **Example Code**::
 
        agent.bdi.remove_belief("key")
 

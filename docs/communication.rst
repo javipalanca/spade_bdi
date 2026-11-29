@@ -40,6 +40,15 @@ Here are the key illocutions used in AgentSpeak:
 
     .send(agentB, askHow, learn_chess);
 
+  A bare functor requests plans of any arity and event type with that exact
+  name. A literal such as ``learn_chess(X)`` also restricts the arity. An
+  event such as ``"+!learn_chess(X)"`` additionally restricts the trigger and
+  goal type. Each matching plan is sent back as a separate ``tellHow`` message;
+  unmatched or invalid requests are logged. Plans received through ``tellHow``
+  can also be shared. Plans added directly to the AgentSpeak runtime without
+  their source cannot be shared. The requester must trust the sender before
+  using a plan.
+
 - ``untell``: This is used to inform another agent that a previously held belief is no longer true. It's a way of updating or correcting earlier information::
 
     .send(agentB, untell, weather(raining));
@@ -53,4 +62,8 @@ Here are the key illocutions used in AgentSpeak:
     .send(agentB, untellHow, "@plan_name");
 
 Each of these illocutions plays a vital role in the communication protocol within a multi-agent system, allowing agents to share knowledge, coordinate actions, and update each other on changes in beliefs or plans. When designing AgentSpeak agents, it is crucial to implement these illocutions correctly to ensure effective and coherent agent interactions.
+
+Malformed messages and unknown illocutions are logged and rejected without
+stopping the BDI behaviour. This does not authorize senders: deployments must
+still restrict which agents may send messages and change beliefs or plans.
 

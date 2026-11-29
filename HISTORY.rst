@@ -2,6 +2,28 @@
 History
 =======
 
+0.3.4 (2026-11-29)
+------------------
+* Fixed message parsing for quoted strings, escaped characters, lists and nested
+  AgentSpeak terms.
+* Reject malformed messages and unknown illocutions without stopping the BDI
+  behaviour.
+* Fixed ``askHow`` plan selection and sharing without modifying global
+  AgentSpeak runtime methods. Plans received via ``tellHow`` can be shared.
+* Fixed ``get_belief_value`` for arguments containing commas or nested terms.
+* Fixed package metadata to allow all Python 3.14 patch versions.
+* Fixed missing async database dependencies in fresh SPADE installations.
+* Pinned GitHub Actions to immutable commits.
+
+Compatibility notes:
+
+* ``parse_literal`` now returns an empty tuple instead of an empty string for
+  predicates without arguments, and raises ``ValueError`` for malformed input.
+* ``get_belief_value`` now preserves each argument as a single string and
+  returns an empty tuple for a belief without arguments.
+* ``askHow`` matches exact functor names; event requests also restrict the
+  trigger, goal type and arity.
+
 0.3.3 (2026-07-21)
 ------------------
 * Updated to SPADE 4.1.4

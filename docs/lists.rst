@@ -14,25 +14,29 @@ Basic Operations on Lists
 =========================
 
 1. **Accessing Elements**:
+
    - The first element of the list (head) and the rest (tail) can be accessed using list decomposition.
-   - **Example**:
-     ::
+
+   - **Example**::
 
        +!process_list([Head|Tail]) : true <-
            .print("Processing", Head);
            !process_list(Tail).
 
 2. **Adding Elements**:
+
    - AgentSpeak does not have a direct operation for adding elements, but this can be achieved by updating a list.
-   - **Example**:
-     ::
+
+   - **Example**::
 
        +!add_element(Element) : list([List]) <-
            -+list([Element|List]).
 
 
 3. **Removing Elements**:
+
    - Similar to adding elements, removing requires updating the list without the element to be removed.
+
    - **Example**::
 
        +!remove_element(Element) : list([Element|Tail]) <-
@@ -43,8 +47,7 @@ Recursion in List Handling
 ==========================
 
 - **Recursive Processing**: To process lists, recursion is often used, where a plan calls itself with the list's "tail" until the list is empty.
-- **Example of Recursion**:
-  ::
+- **Example of Recursion**::
 
     +!process_list([Head|Tail]) : .length(Tail, X) & X > 0  <-
         .do_something_with(Head);

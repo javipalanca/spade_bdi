@@ -11,15 +11,17 @@ dynamic = ["version"]
 dependencies = [
     "spade>=4.1.4",
     "agentspeak>=0.2.2",
-    "loguru>=0.7.3"
+    "loguru>=0.7.3",
+    # SPADE's embedded XMPP server uses SQLAlchemy's async API.
+    "sqlalchemy[asyncio]>=2.0.46",
 ]
-description = "Plugin for SPADE 3 MAS platform to implement BDI Agents."
+description = "Plugin for the SPADE multi-agent platform to implement BDI agents."
 authors = [{ name = "Javi Palanca", email = "jpalanca@gmail.com" }]
 maintainers = [{ name = "Javi Palanca", email = "jpalanca@gmail.com" }]
 license = "MIT"
 readme = "README.rst"
 keywords = ["spade", "spade_bdi", "bdi", "cognitive"]
-requires-python = ">=3.10, <=3.14"
+requires-python = ">=3.10, <3.15"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",

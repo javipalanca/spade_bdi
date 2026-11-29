@@ -14,13 +14,13 @@ jobs:
     name: Python ${{ matrix.python }} with coverage
 
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
       with:
         python-version: ${{ matrix.python }}
     - name: Install uv
-      uses: astral-sh/setup-uv@v6
+      uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       with:
         version: "0.8.15"
     - name: Set up dependencies
@@ -32,9 +32,9 @@ jobs:
         uv run coverage run --source=spade_bdi -m pytest -q
         uv run coverage xml -o coverage.xml
     - name: Coveralls
-      uses: javipalanca/coveralls-python-action@develop
+      uses: javipalanca/coveralls-python-action@31fafbfb3c47517ba9e351626a482111152e79f7 # develop
       with:
         parallel: true
         flag-name: Unit Test
     - name: Send coverage report to codecov
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
