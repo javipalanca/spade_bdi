@@ -8,7 +8,7 @@ Installation
 Stable release
 --------------
 
-To install Spade-BDI, run this command in your terminal:
+Spade-BDI supports Python 3.10 through 3.14. To install it, run:
 
 .. code-block:: console
 
@@ -32,7 +32,7 @@ You can either clone the public repository:
 
 .. code-block:: console
 
-    $ git clone git://github.com/javipalanca/spade_bdi
+    $ git clone https://github.com/javipalanca/spade_bdi.git
 
 Or download the `tarball`_:
 
@@ -44,7 +44,7 @@ Once you have a copy of the source, you can install it with:
 
 .. code-block:: console
 
-    $ python setup.py install
+    $ python -m pip install .
 
 
 .. _Github repo: https://github.com/javipalanca/spade_bdi
