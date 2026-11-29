@@ -127,9 +127,19 @@ label with its publication date when known, then validate the package::
 
     $ uv lock
     $ uv run --extra dev pytest
-    $ uv build
+    $ make dist
 
 Review and commit the changes before merging the release. Create the release
-tag and publish the package only after the release is approved. The GitHub
-Actions workflows run checks and documentation deployment; they do not
-automatically publish the package to PyPI.
+tag and publish the package only after the release is approved::
+
+    $ make release
+
+Both ``make dist`` and ``make release`` replace any existing files in ``dist/``
+before building. ``make release`` uploads the resulting distributions to
+PyPI using ``uv publish``; configure credentials using uv's publication
+settings. To verify the release without uploading, run::
+
+    $ make release UV_PUBLISH_FLAGS=--dry-run
+
+The GitHub Actions workflows run checks and documentation deployment; they do
+not automatically publish the package to PyPI.
