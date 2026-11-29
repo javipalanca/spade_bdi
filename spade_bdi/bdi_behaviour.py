@@ -1,9 +1,7 @@
 import asyncio
-from collections import deque, defaultdict
+from collections import deque
 
 import agentspeak as asp
-from agentspeak import runtime as asp_runtime
-from agentspeak.runtime import plan_to_str
 from loguru import logger
 from spade.behaviour import CyclicBehaviour
 from spade.message import Message
@@ -140,46 +138,63 @@ class BDIBehaviour(CyclicBehaviour):
             for belief in beliefs:
                 print(self._remove_source(str(belief), source))
 
-    def _ask_how(self, term):
-        """
-        AskHow is a performative that allows the agent to ask for a plan to another agent.
-        We look in the plan.list of the slave agent the plan that master want,
-        if we find it: master agent use tellHow to tell the plan to slave agent
-        """
-        sender_name = None
+    async def _ask_how(self, term):
+        sender = next(
+            (
+                annotation.args[0].functor
+                for annotation in term.annots
+                if annotation.functor == "source" and annotation.args
+            ),
+            None,
+        )
+        if not sender:
+            raise ValueError("askHow requires a sender")
 
-        # Receive the agent that ask for the plan
-        for annotation in list(term.annots):
-            if annotation.functor == "source":
-                sender_name = annotation.args[0].functor
+        request = term.args[0].strip()
+        trigger = None
+        goal_type = None
+        if request.startswith(("+", "-")):
+            trigger = asp.Trigger(request[0])
+            request = request[1:]
+            if request.startswith(("!", "?")):
+                goal_type = asp.GoalType(request[0])
+                request = request[1:]
+            else:
+                goal_type = asp.GoalType.belief
 
-        if sender_name is None:
-            raise asp.AslError("expected source annotation")
+        functor, args = parse_literal(request)
+        arity = len(args) if trigger is not None or "(" in request else None
+        plans = [
+            plan
+            for (
+                plan_trigger, plan_goal, plan_functor, plan_arity
+            ), group in self.agent.bdi_agent.plans.items()
+            if plan_functor == functor
+            and (trigger is None or plan_trigger == trigger)
+            and (goal_type is None or plan_goal == goal_type)
+            and (arity is None or plan_arity == arity)
+            for plan in group
+        ]
+        if not plans:
+            logger.warning("No plans match askHow request from {}: {}", sender, request)
+            return
 
-        plans_wanted = defaultdict(lambda: [])
-        plans = self.plans.values()
-
-        # Find the plans
         for plan in plans:
-            for differents in plan:
-                if differents.head.functor in term.args[0]:
-                    plans_wanted[
-                        (
-                            differents.trigger,
-                            differents.goal_type,
-                            differents.head.functor,
-                            len(differents.head.args),
-                        )
-                    ].append(differents)
-
-        for plan in plans_wanted.values():
-            for different in plan:
-                strplan = plan_to_str(different)
-                message = asp.Literal("plain_text", (strplan,), frozenset())
-                message.with_annotation(
-                    asp.Literal("source", (asp.Literal(sender_name),))
+            source = getattr(plan, "_spade_bdi_source", None)
+            if source is None:
+                logger.error(
+                    "Cannot send plan {} to {}: source unavailable", plan.name(), sender
                 )
-                self._call_ask_how(sender_name, message, asp.runtime.Intention())
+                continue
+            reply = Message(
+                to=sender,
+                body=source,
+                metadata={"performative": "BDI", "ilf_type": "tellHow"},
+            )
+            try:
+                await self.send(reply)
+            except OSError as exc:
+                logger.error("Failed to send plan to {}: {}", sender, exc)
 
     def _handle_message(self, msg):
         ilf_type = msg.get_metadata("ilf_type")
@@ -211,24 +226,8 @@ class BDIBehaviour(CyclicBehaviour):
             raise ValueError("Message body must be a string")
         intention = asp.runtime.Intention()
 
-        if ilf_type in ["tellHow", "untellHow"]:
+        if ilf_type in ["tellHow", "untellHow", "askHow"]:
             message = asp.Literal("plain_text", (msg.body,), frozenset())
-        elif ilf_type == "askHow":
-            message = asp.Literal("plain_text", (msg.body,), frozenset())
-
-            def _call_ask_how(self, receiver, message, intention):
-                body = asp.asl_str(asp.freeze(message.args[0], intention.scope, {}))
-                mdata = {
-                    "performative": "BDI",
-                    "ilf_type": "tellHow",
-                }
-                msg = Message(to=receiver, body=body, metadata=mdata)
-                _call_ask_how.spade_agent.submit(_call_ask_how.spade_class.send(msg))
-
-            _call_ask_how.spade_agent = self.agent
-            _call_ask_how.spade_class = self
-            asp_runtime.Agent._call_ask_how = _call_ask_how
-            asp_runtime.Agent._ask_how = self._ask_how
         else:
             functor, args = parse_literal(msg.body)
             message = asp.Literal(functor, as_agentspeak_term(args))
@@ -260,9 +259,37 @@ class BDIBehaviour(CyclicBehaviour):
             temp_intentions = deque(self.agent.bdi_intention_buffer)
             for trigger, goal_type, term, intention in temp_intentions:
                 try:
-                    self.agent.bdi_agent.call(trigger, goal_type, term, intention)
+                    if (
+                        goal_type == asp.GoalType.askHow
+                        and intention is message_intention
+                    ):
+                        await self._ask_how(term)
+                    elif (
+                        goal_type == asp.GoalType.tellHow
+                        and trigger == asp.Trigger.addition
+                        and intention is message_intention
+                    ):
+                        previous_plans = {
+                            plan
+                            for group in self.agent.bdi_agent.plans.values()
+                            for plan in group
+                        }
+                        self.agent.bdi_agent.call(trigger, goal_type, term, intention)
+                        for group in self.agent.bdi_agent.plans.values():
+                            for plan in group:
+                                if plan not in previous_plans:
+                                    plan._spade_bdi_source = term.args[0]
+                    else:
+                        self.agent.bdi_agent.call(trigger, goal_type, term, intention)
                 except (asp.AslError, asp.AggregatedError) as exc:
                     if intention is not message_intention:
+                        raise
+                    logger.warning("Rejected BDI message from {}: {}", msg.sender, exc)
+                except ValueError as exc:
+                    if (
+                        intention is not message_intention
+                        or goal_type not in (asp.GoalType.tellHow, asp.GoalType.askHow)
+                    ):
                         raise
                     logger.warning("Rejected BDI message from {}: {}", msg.sender, exc)
                 except (
@@ -272,7 +299,6 @@ class BDIBehaviour(CyclicBehaviour):
                     StopIteration,
                     TypeError,
                     UnboundLocalError,
-                    ValueError,
                 ) as exc:
                     if (
                         intention is not message_intention

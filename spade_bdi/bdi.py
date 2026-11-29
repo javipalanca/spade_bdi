@@ -1,4 +1,4 @@
-from collections import deque
+from collections import defaultdict, deque
 
 import agentspeak as asp
 from agentspeak import runtime as asp_runtime, stdlib as asp_stdlib
@@ -9,6 +9,16 @@ from spade.template import Template
 from spade_bdi.bdi_behaviour import BDIBehaviour
 
 PERCEPT_TAG = frozenset([asp.Literal("source", (asp.Literal("percept"),))])
+
+
+def _record_plan_sources(bdi_agent, ast_agent):
+    indices = defaultdict(int)
+    for ast_plan in ast_agent.plans:
+        event = ast_plan.event
+        key = (event.trigger, event.goal_type, event.head.functor, len(event.head.terms))
+        plan = bdi_agent.plans[key][indices[key]]
+        plan._spade_bdi_source = f"{ast_plan}."
+        indices[key] += 1
 
 
 class BDIAgent(Agent):
@@ -54,7 +64,11 @@ class BDIAgent(Agent):
         self.pause_bdi()
         try:
             with open(self.asl_file) as source:
-                self.bdi_agent = self.bdi_env.build_agent(source, self.bdi_actions, name=str(self.jid).split('@')[0])
+                # The runtime's compiled plans do not retain their original AST.
+                ast_agent, self.bdi_agent = self.bdi_env._build_agent(
+                    source, self.bdi_actions, name=str(self.jid).split("@")[0]
+                )
+            _record_plan_sources(self.bdi_agent, ast_agent)
             self.bdi_agent.name = self.jid
             self.resume_bdi()
         except FileNotFoundError:

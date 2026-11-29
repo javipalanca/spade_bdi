@@ -10,6 +10,7 @@ Unreleased
 * Reject invalid incoming messages without stopping BDI reasoning.
 * Parse nested AgentSpeak terms and preserve structured belief arguments.
 * Pin GitHub Actions to immutable commits.
+* Fix askHow plan sharing without modifying global AgentSpeak runtime methods.
 
 0.3.3 (2026-07-21)
 ------------------
