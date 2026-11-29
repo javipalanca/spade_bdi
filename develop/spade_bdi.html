@@ -65,6 +65,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#module-spade_bdi.utils">spade_bdi.utils module</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#spade_bdi.utils.as_agentspeak_term"><code class="docutils literal notranslate"><span class="pre">as_agentspeak_term()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#spade_bdi.utils.parse_literal"><code class="docutils literal notranslate"><span class="pre">parse_literal()</span></code></a></li>
 </ul>
 </li>
@@ -281,7 +282,7 @@ template (spade.template.Template, optional): the template to match messages wit
 <dl class="py method">
 <dt class="sig sig-object py" id="spade_bdi.bdi_behaviour.BDIBehaviour.run">
 <em class="property"><span class="pre">async</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/spade_bdi/bdi_behaviour.html#BDIBehaviour.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spade_bdi.bdi_behaviour.BDIBehaviour.run" title="Link to this definition"></a></dt>
-<dd><p>Coroutine run cyclic.</p>
+<dd><p>Run one reasoning cycle.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -312,9 +313,16 @@ template (spade.template.Template, optional): the template to match messages wit
 <section id="module-spade_bdi.utils">
 <span id="spade-bdi-utils-module"></span><h2>spade_bdi.utils module<a class="headerlink" href="#module-spade_bdi.utils" title="Link to this heading"></a></h2>
 <dl class="py function">
+<dt class="sig sig-object py" id="spade_bdi.utils.as_agentspeak_term">
+<span class="sig-prename descclassname"><span class="pre">spade_bdi.utils.</span></span><span class="sig-name descname"><span class="pre">as_agentspeak_term</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">term</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/spade_bdi/utils.html#as_agentspeak_term"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spade_bdi.utils.as_agentspeak_term" title="Link to this definition"></a></dt>
+<dd><p>Convert Python lists to AgentSpeak lists for runtime unification.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="spade_bdi.utils.parse_literal">
 <span class="sig-prename descclassname"><span class="pre">spade_bdi.utils.</span></span><span class="sig-name descname"><span class="pre">parse_literal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">msg</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/spade_bdi/utils.html#parse_literal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spade_bdi.utils.parse_literal" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>Parse a complete serialized literal into its functor and arguments.</p>
+</dd></dl>
 
 </section>
 <section id="module-spade_bdi">

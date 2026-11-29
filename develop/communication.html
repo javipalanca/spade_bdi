@@ -126,6 +126,14 @@ Here are the key illocutions used in AgentSpeak:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">agentB</span><span class="p">,</span> <span class="n">askHow</span><span class="p">,</span> <span class="n">learn_chess</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>A bare functor requests plans of any arity and event type with that exact
+name. A literal such as <code class="docutils literal notranslate"><span class="pre">learn_chess(X)</span></code> also restricts the arity. An
+event such as <code class="docutils literal notranslate"><span class="pre">&quot;+!learn_chess(X)&quot;</span></code> additionally restricts the trigger and
+goal type. Each matching plan is sent back as a separate <code class="docutils literal notranslate"><span class="pre">tellHow</span></code> message;
+unmatched or invalid requests are logged. Plans received through <code class="docutils literal notranslate"><span class="pre">tellHow</span></code>
+can also be shared. Plans added directly to the AgentSpeak runtime without
+their source cannot be shared. The requester must trust the sender before
+using a plan.</p>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">untell</span></code>: This is used to inform another agent that a previously held belief is no longer true. It’s a way of updating or correcting earlier information:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">agentB</span><span class="p">,</span> <span class="n">untell</span><span class="p">,</span> <span class="n">weather</span><span class="p">(</span><span class="n">raining</span><span class="p">));</span>
@@ -144,6 +152,9 @@ Here are the key illocutions used in AgentSpeak:</p>
 </li>
 </ul>
 <p>Each of these illocutions plays a vital role in the communication protocol within a multi-agent system, allowing agents to share knowledge, coordinate actions, and update each other on changes in beliefs or plans. When designing AgentSpeak agents, it is crucial to implement these illocutions correctly to ensure effective and coherent agent interactions.</p>
+<p>Malformed messages and unknown illocutions are logged and rejected without
+stopping the BDI behaviour. This does not authorize senders: deployments must
+still restrict which agents may send messages and change beliefs or plans.</p>
 </section>
 </section>
 </section>
