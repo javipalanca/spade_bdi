@@ -40,6 +40,15 @@ Here are the key illocutions used in AgentSpeak:
 
     .send(agentB, askHow, learn_chess);
 
+  A bare functor requests plans of any arity and event type with that exact
+  name. A literal such as ``learn_chess(X)`` also restricts the arity. An
+  event such as ``"+!learn_chess(X)"`` additionally restricts the trigger and
+  goal type. Each matching plan is sent back as a separate ``tellHow`` message;
+  unmatched or invalid requests are logged. Plans received through ``tellHow``
+  can also be shared. Plans added directly to the AgentSpeak runtime without
+  their source cannot be shared. The requester must trust the sender before
+  using a plan.
+
 - ``untell``: This is used to inform another agent that a previously held belief is no longer true. It's a way of updating or correcting earlier information::
 
     .send(agentB, untell, weather(raining));

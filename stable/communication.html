@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Communication in AgentSpeak &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>Communication in AgentSpeak &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="_static/documentation_options.js?v=1e28cc32"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -126,6 +126,14 @@ Here are the key illocutions used in AgentSpeak:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">agentB</span><span class="p">,</span> <span class="n">askHow</span><span class="p">,</span> <span class="n">learn_chess</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>A bare functor requests plans of any arity and event type with that exact
+name. A literal such as <code class="docutils literal notranslate"><span class="pre">learn_chess(X)</span></code> also restricts the arity. An
+event such as <code class="docutils literal notranslate"><span class="pre">&quot;+!learn_chess(X)&quot;</span></code> additionally restricts the trigger and
+goal type. Each matching plan is sent back as a separate <code class="docutils literal notranslate"><span class="pre">tellHow</span></code> message;
+unmatched or invalid requests are logged. Plans received through <code class="docutils literal notranslate"><span class="pre">tellHow</span></code>
+can also be shared. Plans added directly to the AgentSpeak runtime without
+their source cannot be shared. The requester must trust the sender before
+using a plan.</p>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">untell</span></code>: This is used to inform another agent that a previously held belief is no longer true. It’s a way of updating or correcting earlier information:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">agentB</span><span class="p">,</span> <span class="n">untell</span><span class="p">,</span> <span class="n">weather</span><span class="p">(</span><span class="n">raining</span><span class="p">));</span>

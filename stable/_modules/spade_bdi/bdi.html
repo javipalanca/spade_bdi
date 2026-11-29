@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>spade_bdi.bdi &mdash; Spade-BDI 0.3.3 documentation</title>
+  <title>spade_bdi.bdi &mdash; Spade-BDI 0.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=d5a15cff"></script>
+      <script src="../../_static/documentation_options.js?v=1e28cc32"></script>
       <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -80,7 +80,7 @@
            <div itemprop="articleBody">
              
   <h1>Source code for spade_bdi.bdi</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span><span class="p">,</span> <span class="n">deque</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">agentspeak</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">asp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">agentspeak</span><span class="w"> </span><span class="kn">import</span> <span class="n">runtime</span> <span class="k">as</span> <span class="n">asp_runtime</span><span class="p">,</span> <span class="n">stdlib</span> <span class="k">as</span> <span class="n">asp_stdlib</span>
@@ -91,6 +91,16 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">spade_bdi.bdi_behaviour</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDIBehaviour</span>
 
 <span class="n">PERCEPT_TAG</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">asp</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="s2">&quot;source&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">asp</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="s2">&quot;percept&quot;</span><span class="p">),))])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_record_plan_sources</span><span class="p">(</span><span class="n">bdi_agent</span><span class="p">,</span> <span class="n">ast_agent</span><span class="p">):</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">ast_plan</span> <span class="ow">in</span> <span class="n">ast_agent</span><span class="o">.</span><span class="n">plans</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">ast_plan</span><span class="o">.</span><span class="n">event</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">trigger</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">goal_type</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">functor</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">terms</span><span class="p">))</span>
+        <span class="n">plan</span> <span class="o">=</span> <span class="n">bdi_agent</span><span class="o">.</span><span class="n">plans</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="n">indices</span><span class="p">[</span><span class="n">key</span><span class="p">]]</span>
+        <span class="n">plan</span><span class="o">.</span><span class="n">_spade_bdi_source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">ast_plan</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="n">indices</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
 
 
 <div class="viewcode-block" id="BDIAgent">
@@ -153,7 +163,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">pause_bdi</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">asl_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">bdi_agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bdi_env</span><span class="o">.</span><span class="n">build_agent</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bdi_actions</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jid</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;@&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+                <span class="c1"># The runtime&#39;s compiled plans do not retain their original AST.</span>
+                <span class="n">ast_agent</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bdi_agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bdi_env</span><span class="o">.</span><span class="n">_build_agent</span><span class="p">(</span>
+                    <span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bdi_actions</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jid</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;@&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="p">)</span>
+            <span class="n">_record_plan_sources</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bdi_agent</span><span class="p">,</span> <span class="n">ast_agent</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">bdi_agent</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jid</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">resume_bdi</span><span class="p">()</span>
         <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
