@@ -2,6 +2,23 @@
 History
 =======
 
+Unreleased
+----------
+* The reasoning cycle no longer stops on plan failures: a failed test goal, a failing or
+  crashing internal action, or an achievement goal with no applicable plan drops that
+  intention (or event) with a warning, and the agent keeps reasoning. It used to kill the
+  whole BDI behaviour.
+* An idle agent no longer busy-loops: the cycle sleeps until a belief changes, a message
+  arrives or a ``.wait`` deadline is due (at most ``BDIBehaviour.IDLE_MAX_SLEEP``, 0.1 s).
+  50 idle agents went from a full CPU core (~570 000 ``step()`` calls per second) to ~1 %.
+  New ``BDIBehaviour.wake()`` and ``BDIBehaviour.is_idle()``.
+* Fixed ``set_belief`` called several times in the same cycle: all the values were kept
+  (``health(90)`` and ``health(80)``) and every call queued a removal of every older value
+  (k·(k+1) events for k calls). Now only the last value remains and the number of events
+  is linear.
+* New ``set_beliefs(name, values)`` to replace a multi-valued belief at once (e.g. one
+  belief per visible object): unchanged values generate no event.
+
 0.3.4 (2026-11-29)
 ------------------
 * Fixed message parsing for quoted strings, escaped characters, lists and nested
