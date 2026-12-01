@@ -34,6 +34,22 @@ Managing Beliefs
 
        agent.bdi.set_belief("key", "value")
 
+   ``set_belief`` treats the belief as single-valued: any other belief with the same
+   functor and arity is removed, even one set earlier in the same reasoning cycle, so
+   ``set_belief("health", 90)`` followed by ``set_belief("health", 80)`` leaves only
+   ``health(80)`` (both updates still fire the ``+health(H)`` plans). Setting the current
+   value again generates no event.
+
+   For percepts with several simultaneous values (one per visible object, per neighbour,
+   ...) use ``set_beliefs``, which replaces the whole set at once::
+
+       agent.bdi.set_beliefs("enemy", [(1, 10.5), (2, 7.0)])  # enemy(1,10.5), enemy(2,7.0)
+       agent.bdi.set_beliefs("enemy", [(2, 6.5)])             # enemy(2,6.5) only
+       agent.bdi.set_beliefs("enemy", [])                     # no enemy beliefs left
+
+   Unchanged values generate no event, values no longer present are removed and only new
+   values are added (firing the ``+enemy(...)`` plans).
+
 2. **Retrieving Beliefs**:
 
    - To access the current beliefs of the agent, use methods like `get_belief` or `get_beliefs`.
@@ -56,6 +72,20 @@ Managing Beliefs
    - **Example Code**::
 
        agent.bdi.remove_belief("key")
+
+The Reasoning Cycle
+===================
+
+- The BDI behaviour runs one reasoning cycle after another while there is work to do
+  (queued events, messages or intentions that can progress). When there is none, it sleeps
+  until a belief changes (``set_belief``, ``set_beliefs``, ``remove_belief``), a message
+  arrives, a ``.wait(ms)`` deadline is due, or at most ``BDIBehaviour.IDLE_MAX_SLEEP``
+  seconds (0.1 by default). If you change the agent's state by other means (for example
+  appending to ``bdi_intention_buffer``), call ``agent.bdi.wake()``.
+
+- A plan failure (a test goal with no matching belief, an internal action that fails or
+  raises an exception, an achievement goal with no applicable plan) drops the failing
+  intention or event and logs a warning; the agent keeps reasoning.
 
 Creating a BDI agent in SPADE involves initializing the agent with its credentials and defining its initial set of beliefs and plans.
 The agent's beliefs are dynamically managed, allowing it to adapt to changes in the environment.
