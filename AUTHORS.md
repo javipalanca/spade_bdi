@@ -2,9 +2,9 @@
 
 ## Development Lead
 
-- Sergio Frayle Pérez <sfp932705@gmail.com>
+- Javi Palanca <jpalanca@gmail.com>
 
 ## Contributors
 
-- Javi Palanca <jpalanca@gmail.com>
+- Sergio Frayle Pérez <sfp932705@gmail.com>
 - Aarón Raya <aaron.raya.lopez@gmail.com>
