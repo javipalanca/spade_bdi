@@ -1,22 +1,32 @@
 import asyncio
 from collections import deque
+from typing import Any
 
 import agentspeak as asp
 from loguru import logger
 from spade.behaviour import CyclicBehaviour
 from spade.message import Message
 
+from spade_bdi.tracing import error_text
 from spade_bdi.utils import as_agentspeak_term, parse_literal
 
 PERCEPT_TAG = frozenset([asp.Literal("source", (asp.Literal("percept"),))])
 
 
 class BeliefNotInitiated(Exception):
-    pass
+    """A belief group exists but holds no belief."""
 
 
 class BDIBehaviour(CyclicBehaviour):
-    def add_actions(self):
+    """The behaviour that runs the AgentSpeak program of a `BDIAgent`.
+
+    It is created by the agent and available as `agent.bdi`: use it to read and
+    change the beliefs of the agent from Python.
+    """
+
+    def add_actions(self) -> None:
+        """Add the `.send` action of SPADE-BDI to the actions of the agent."""
+
         @self.agent.bdi_actions.add(".send", 3)
         def _send(agent, term, intention):
             receivers = asp.grounded(term.args[0], intention.scope)
@@ -36,14 +46,24 @@ class BDIBehaviour(CyclicBehaviour):
                 self.agent.submit(self.send(msg))
             yield
 
-    def set_belief(self, name: str, *args):
-        """Set an agent's belief. If it already exists, updates it."""
+    def set_belief(self, name: str, *args: Any) -> None:
+        """Set a belief of the agent.
+
+        It replaces the beliefs with the same name and number of arguments.
+
+        The belief is added with the source `percept`.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+        """
         new_args = ()
         for x in args:
             if isinstance(x, str):
                 new_args += (asp.Literal(x),)
             else:
-                new_args += (x,)
+                new_args += (as_agentspeak_term(x),)
         term = asp.Literal(name, tuple(new_args), PERCEPT_TAG)
         found = False
         for belief in list(self.agent.bdi_agent.beliefs[term.literal_group()]):
@@ -68,14 +88,20 @@ class BDIBehaviour(CyclicBehaviour):
                 )
             )
 
-    def remove_belief(self, name: str, *args):
-        """Remove an existing agent's belief."""
+    def remove_belief(self, name: str, *args: Any) -> None:
+        """Remove a belief of the agent.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+        """
         new_args = ()
         for x in args:
             if isinstance(x, str):
                 new_args += (asp.Literal(x),)
             else:
-                new_args += (x,)
+                new_args += (as_agentspeak_term(x),)
         term = asp.Literal(name, tuple(new_args), PERCEPT_TAG)
         self.agent.bdi_intention_buffer.append(
             (
@@ -86,9 +112,19 @@ class BDIBehaviour(CyclicBehaviour):
             )
         )
 
-    def get_belief(self, key: str, source=False):
-        """Get an agent's existing belief. The first belief matching
-        <key> is returned. Keep <source> False to strip source."""
+    def get_belief(self, key: str, source: bool = False) -> str | None:
+        """Get the first belief with a name.
+
+        Args:
+            key: The functor of the belief.
+            source: Whether to keep its source annotation.
+
+        Returns:
+            The belief as text, or `None` if there is no belief with that name.
+
+        Raises:
+            BeliefNotInitiated: The beliefs with that name were all removed.
+        """
         belief = self._find_belief(key)
         if belief is not None:
             return self._remove_source(str(belief), source)
@@ -112,16 +148,34 @@ class BDIBehaviour(CyclicBehaviour):
                 belief = belief.split("[source")[0]
         return belief.replace('"', "")
 
-    def get_belief_value(self, key: str):
-        """Get an agent's existing value or values of the <key> belief. The first belief matching
-        <key> is returned"""
+    def get_belief_value(self, key: str) -> tuple[str, ...] | None:
+        """Get the arguments of the first belief with a name.
+
+        Args:
+            key: The functor of the belief.
+
+        Returns:
+            Its arguments as a tuple of strings (each argument keeps its
+                commas and nested terms), an empty tuple for a belief without
+                arguments, or `None` if there is no belief with that name.
+
+        Raises:
+            BeliefNotInitiated: The beliefs with that name were all removed.
+        """
         belief = self._find_belief(key)
         if belief is not None:
             return tuple(asp.asl_str(arg) for arg in belief.args)
         return None
 
-    def get_beliefs(self, source=False):
-        """Get agent's beliefs.Keep <source> False to strip source."""
+    def get_beliefs(self, source: bool = False) -> list[str]:
+        """Get the first belief of each name.
+
+        Args:
+            source: Whether to keep their source annotations.
+
+        Returns:
+            The beliefs as text.
+        """
         belief_list = []
         for beliefs in self.agent.bdi_agent.beliefs:
             try:
@@ -132,8 +186,12 @@ class BDIBehaviour(CyclicBehaviour):
                 pass
         return belief_list
 
-    def print_beliefs(self, source=False):
-        """Print agent's beliefs.Keep <source> False to strip source."""
+    def print_beliefs(self, source: bool = False) -> None:
+        """Print all the beliefs of the agent.
+
+        Args:
+            source: Whether to print their source annotations.
+        """
         for beliefs in self.agent.bdi_agent.beliefs.values():
             for belief in beliefs:
                 print(self._remove_source(str(belief), source))
@@ -313,4 +371,34 @@ class BDIBehaviour(CyclicBehaviour):
                     )
                 self.agent.bdi_intention_buffer.popleft()
 
-        self.agent.bdi_agent.step()
+        stack = self._next_intention_stack()
+        try:
+            self.agent.bdi_agent.step()
+        except (asp.AslError, asp.AggregatedError) as exc:
+            # As in Jason without a recovery plan: the failed intention is dropped,
+            # and the agent goes on with the others.
+            self._drop_intention_stack(stack)
+            logger.warning(
+                "An intention of {} failed and was dropped: {}",
+                getattr(self.agent, "jid", "the agent"),
+                error_text(exc),
+            )
+
+    def _next_intention_stack(self):
+        """The intention stack that the next step of the agent runs."""
+        bdi_agent = self.agent.bdi_agent
+        for stack in bdi_agent.intentions:
+            if not stack:
+                continue
+            waiter = stack[-1].waiter
+            if waiter is not None and not waiter.poll(bdi_agent.env):
+                continue
+            return stack
+        return None
+
+    def _drop_intention_stack(self, stack):
+        intentions = self.agent.bdi_agent.intentions
+        for index, other in enumerate(intentions):
+            if other is stack:
+                del intentions[index]
+                return

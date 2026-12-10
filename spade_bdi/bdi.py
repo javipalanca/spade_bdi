@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+from typing import Any
 
 import agentspeak as asp
 from agentspeak import runtime as asp_runtime, stdlib as asp_stdlib
@@ -39,12 +40,24 @@ def _record_plan_sources(bdi_agent, ast_agent, source=None):
 
 
 class BDIAgent(Agent):
-    """
-    A SPADE agent whose behaviour is an AgentSpeak program (``asl``).
+    """A SPADE agent whose behaviour is an AgentSpeak program.
 
-    With ``trace=True`` (the default) the agent publishes its reasoning (beliefs,
-    goals, plans, intentions and actions) in its events (``agent.events``, with
+    The agent runs its program in a `BDIBehaviour`, available as `agent.bdi`, and
+    exchanges beliefs, goals and plans with other BDI agents through `.send`.
+
+    With `trace=True` (the default) the agent publishes its reasoning (beliefs,
+    goals, plans, intentions and actions) in its events (`agent.events`, with
     SPADE 4.3 or later), and its web interface has a BDI inspector.
+
+    Args:
+        jid: The JID of the agent.
+        password: The password of the agent.
+        asl: The path of its AgentSpeak (`.asl`) program.
+        actions: The `agentspeak.Actions` of the agent; by default, those of the
+            AgentSpeak standard library.
+        *args: Other arguments of `spade.agent.Agent`.
+        trace: Whether to publish the reasoning and add the BDI inspector.
+        **kwargs: Other keyword arguments of `spade.agent.Agent`.
     """
 
     def __init__(
@@ -52,10 +65,10 @@ class BDIAgent(Agent):
         jid: str,
         password: str,
         asl: str,
-        actions=None,
-        *args,
+        actions: asp.Actions | None = None,
+        *args: Any,
         trace: bool = True,
-        **kwargs,
+        **kwargs: Any,
     ):
         self.asl_file = asl
         self.asl_source = None
@@ -80,16 +93,23 @@ class BDIAgent(Agent):
 
             self.web.add_extension(BDIWebExtension())
 
-    def add_custom_actions(self, actions):  # pragma: no cover
-        pass
+    def add_custom_actions(self, actions: asp.Actions) -> None:  # pragma: no cover
+        """Override it to add your own actions and functions to the program.
 
-    def pause_bdi(self):
+        Args:
+            actions: The `agentspeak.Actions` of the agent: decorate your
+                functions with `actions.add_function` or `actions.add`.
+        """
+
+    def pause_bdi(self) -> None:
+        """Pause the reasoning of the agent: its intentions stop running."""
         changed = self.bdi_enabled
         self.bdi_enabled = False
         if changed:
             self._publish_bdi("bdi.state", enabled=False)
 
-    def resume_bdi(self):
+    def resume_bdi(self) -> None:
+        """Resume the reasoning of the agent."""
         changed = not self.bdi_enabled
         self.bdi_enabled = True
         if changed:
@@ -105,7 +125,12 @@ class BDIAgent(Agent):
             self.bdi = behaviour
         super().add_behaviour(behaviour, template)
 
-    def set_asl(self, asl_file: str):
+    def set_asl(self, asl_file: str) -> None:
+        """Load another AgentSpeak program, replacing the current one.
+
+        Args:
+            asl_file: The path of the new program.
+        """
         self.asl_file = asl_file
         self._load_asl()
 

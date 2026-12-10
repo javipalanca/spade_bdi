@@ -11,14 +11,12 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
-      - "**/*.rst"
   pull_request:
     branches:
       - "*"
     paths-ignore:
       - "docs/**"
       - "**/*.md"
-      - "**/*.rst"
 
 jobs:
 
