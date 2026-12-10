@@ -209,6 +209,9 @@ class BDIWebExtension(WebExtension):
             bdi.call(trigger, goal_type, term, asp_runtime.Intention())
         except asp.AslError as error:
             raise json_error(aioweb.HTTPConflict, str(error)) from None
+        behaviour = getattr(self.agent, "bdi", None)
+        if hasattr(behaviour, "wake"):
+            behaviour.wake()  # run the new intention now, not after the idle sleep
 
     async def get_state(self, request: aioweb.Request) -> aioweb.Response:
         return json_response(bdi_info(self.agent))

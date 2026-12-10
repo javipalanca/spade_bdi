@@ -12,8 +12,16 @@
   inspector point to the right line.
 - New example `examples/web_inspector`.
 - A failed intention (a subgoal without plan, a test goal without belief or a failed
-  action) is dropped and logged, and the agent goes on reasoning: before, it stopped
-  the BDI behaviour.
+  action) or an achievement goal without plan is dropped and logged, and the agent goes
+  on reasoning: before, it stopped the BDI behaviour.
+- An idle agent no longer busy-loops: the cycle sleeps until a belief changes, a message
+  arrives or a `.wait` ends (at most `BDIBehaviour.IDLE_MAX_SLEEP`, 0.1 s). 50 idle
+  agents went from a full CPU core to about 1 %. New `BDIBehaviour.wake()` and
+  `BDIBehaviour.is_idle()`.
+- Fixed `set_belief()` called several times in the same cycle: all the values were kept
+  and every call queued a removal of every older value. Now only the last value remains.
+- New `set_beliefs(name, values)` to replace a belief with several values at once:
+  unchanged values generate no event.
 - `set_belief()` and `remove_belief()` accept lists and tuples, which become
   AgentSpeak lists: before, they stopped the BDI behaviour.
 - Requires Python 3.11 or later.

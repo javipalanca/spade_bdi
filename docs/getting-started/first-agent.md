@@ -86,7 +86,32 @@ Remove a belief:
 agent.bdi.remove_belief("car", "blue")
 ```
 
+For a belief with several values at once (for example, one per visible object), set them all with `set_beliefs()`.
+It leaves exactly those beliefs: the values that don't change generate no event, those no longer present are removed
+(with no values, all of them), and only the new ones trigger the `+name(...)` plans:
+
+```python
+agent.bdi.set_beliefs("enemy", [(1, 10.5), (2, 7.0)])  # enemy(1, 10.5) and enemy(2, 7.0)
+agent.bdi.set_beliefs("enemy", [])                     # no enemy beliefs
+```
+
+`set_belief()` keeps a single value even if you call it several times in the same reasoning cycle:
+`set_belief("health", 90)` and then `set_belief("health", 80)` leave only `health(80)`, and both trigger the
+`+health(H)` plans.
+
 The beliefs set from Python have the source `percept`: for the agent, they come from its environment.
+
+## The reasoning cycle
+
+The `BDIBehaviour` runs one reasoning cycle after another while there is work to do: new beliefs, messages, or
+intentions that can go on. When there is none, it sleeps until a belief changes (`set_belief()`, `set_beliefs()`,
+`remove_belief()`), a message arrives or a `.wait(ms)` ends, so idle agents don't use the CPU. It checks again at
+least every `BDIBehaviour.IDLE_MAX_SLEEP` seconds (0.1 by default). If you change the state of the agent by other
+means (for example, appending to `agent.bdi_intention_buffer`), call `agent.bdi.wake()`.
+
+When a plan fails (a subgoal without an applicable plan, a test goal without a matching belief, or an action that
+fails), the agent drops that intention, logs a warning and goes on with the others (see
+[failures](../guides/plans.md#failures)).
 
 ## Pause and resume
 

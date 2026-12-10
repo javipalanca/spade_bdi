@@ -114,6 +114,8 @@ class BDIAgent(Agent):
         self.bdi_enabled = True
         if changed:
             self._publish_bdi("bdi.state", enabled=True)
+        if self.bdi is not None and hasattr(self.bdi, "wake"):
+            self.bdi.wake()
 
     def _publish_bdi(self, kind, **data):
         events = getattr(self, "events", None)
