@@ -35,8 +35,8 @@ if __name__ == "__main__":
         passwd = args.password
 
     for example in examples:
-        l = 20 + len(example)
-        print(l*"*" + "\n" + f"* Running {example} example *" + "\n" + l*"*")
+        width = 20 + len(example)
+        print(width * "*" + "\n" + f"* Running {example} example *" + "\n" + width * "*")
         # Run example using subprocess
         subprocess.call(args=["python", "run_example.py", "--server",  f"{server}", "--password", f"{passwd}"],
                         cwd=f"./{example}")

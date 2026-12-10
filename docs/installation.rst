@@ -8,7 +8,7 @@ Installation
 Stable release
 --------------
 
-Spade-BDI supports Python 3.10 through 3.14. To install it, run:
+Spade-BDI supports Python 3.11 through 3.14. To install it, run:
 
 .. code-block:: console
 

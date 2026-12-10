@@ -51,7 +51,7 @@ agent's behaviour.
 Installing SPADE-BDI
 --------------------
 
-SPADE-BDI supports Python 3.10 through 3.14 and requires an XMPP server.
+SPADE-BDI supports Python 3.11 through 3.14 and requires an XMPP server.
 Install the latest published release with::
 
     pip install spade_bdi

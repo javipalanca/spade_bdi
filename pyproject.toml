@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 name = "spade_bdi"
 dynamic = ["version"]
 dependencies = [
-    "spade>=4.1.4",
+    "spade>=4.2.1",
     "agentspeak>=0.2.2",
     "loguru>=0.7.3",
     # SPADE's embedded XMPP server uses SQLAlchemy's async API.
@@ -21,13 +21,12 @@ maintainers = [{ name = "Javi Palanca", email = "jpalanca@gmail.com" }]
 license = "MIT"
 readme = "README.rst"
 keywords = ["spade", "spade_bdi", "bdi", "cognitive"]
-requires-python = ">=3.10, <3.15"
+requires-python = ">=3.11, <3.15"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -41,7 +40,7 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = [
-    "bump-my-version==1.3.0",
+    "bump-my-version==1.8.7",
     "wheel==0.47.0",
     "watchdog==6.0.0",
     "ruff>=0.15.13",
@@ -78,7 +77,7 @@ version = {attr = "spade_bdi.__version__"}
 lint.select = ["E", "F"]
 lint.ignore = ["E501"]
 line-length = 88
-target-version = "py38"
+target-version = "py311"
 
 [tool.ruff.format]
 quote-style = "double"
@@ -92,7 +91,7 @@ known-first-party = ["spade_bdi"]
 relative_files = true
 
 [tool.tox]
-env_list = ["py39", "py310", "py311", "py312", "flake8"]
+env_list = ["py311", "py312", "py313", "py314", "lint"]
 
 [tool.tox.env.lint]
 basepython = "python"
