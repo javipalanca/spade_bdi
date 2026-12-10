@@ -2,6 +2,18 @@
 History
 =======
 
+Unreleased
+----------
+* BDI inspector in the web interface of the agent (with SPADE 4.3 or later):
+  beliefs, intentions, plans, the program and a live trace of the reasoning;
+  add and remove beliefs, achieve goals, pause and resume the reasoning.
+* The reasoning is published as events of the agent (``bdi.*``): beliefs, goals,
+  chosen plans, actions and finished or failed intentions, with the lines of the
+  program. ``BDIAgent(..., trace=False)`` disables it.
+* The source lines of subgoals and belief removals are kept, so errors and the
+  inspector point to the right line.
+* New example ``examples/web_inspector``.
+
 0.3.4 (2026-11-29)
 ------------------
 * Fixed message parsing for quoted strings, escaped characters, lists and nested

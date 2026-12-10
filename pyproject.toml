@@ -68,6 +68,9 @@ spade = "spade.cli:cli"
 packages = ["spade_bdi"]
 include-package-data = true
 
+[tool.setuptools.package-data]
+spade_bdi = ["static/*"]
+
 [tool.setuptools.dynamic]
 version = {attr = "spade_bdi.__version__"}
 

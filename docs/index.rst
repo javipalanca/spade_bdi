@@ -13,6 +13,7 @@ Welcome to Spade-BDI's documentation!
    plans
    lists
    custom
+   inspector
    modules
    contributing
    authors
