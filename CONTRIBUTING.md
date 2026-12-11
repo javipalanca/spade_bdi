@@ -142,23 +142,25 @@ $ uv run --extra dev pytest
 $ make dist
 ```
 
-Review and commit the changes before merging the release. Create the release
-tag and publish the package only after the release is approved:
+Review and commit the changes before merging the release. Once the release is
+merged into `master`, tag it and push the tag:
 
 ``` shell
-$ make release
+$ git checkout master && git pull
+$ git tag -a X.Y.Z -m "SPADE-BDI X.Y.Z"
+$ git push origin X.Y.Z
 ```
 
-Both `make dist` and `make release` replace any existing files in `dist/`
-before building. `make release` uploads the resulting distributions to
-PyPI using `uv publish`; configure credentials using uv's publication
-settings. To verify the release without uploading, run:
+The tag runs the `publish.yml` workflow, which checks that the tag is the version
+of the package, builds it with `uv build`, publishes it on PyPI with `uv publish`
+(PyPI Trusted Publishing, no token) and creates the GitHub release of the tag,
+with the notes of the version in `HISTORY.md` and the distributions.
 
-``` shell
-$ make release UV_PUBLISH_FLAGS=--dry-run
-```
+`make release` publishes from a local copy instead (configure the credentials
+with uv's publication settings, e.g. `UV_PUBLISH_TOKEN`); `make release
+UV_PUBLISH_FLAGS=--dry-run` builds without uploading. Both `make dist` and `make
+release` replace any existing files in `dist/` before building.
 
-The GitHub Actions workflows run the checks and publish the documentation; they do
-not publish the package to PyPI. The `docs.yml` workflow publishes each push to
+The `docs.yml` workflow publishes each push to
 `develop` at <https://spadeagents.eu/docs/spade_bdi/develop/> and each push to
 `master` at <https://spadeagents.eu/docs/spade_bdi/>.
