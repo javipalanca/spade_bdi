@@ -82,3 +82,10 @@ div.bdi-console:not(.scroll) { padding: 8px 12px; border-radius: var(--radius-sm
 .bdi-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
 .bdi-summary > div { display: flex; flex-direction: column; padding: 8px; border-radius: var(--radius-sm); background: var(--panel-2); }
 .bdi-summary b { font-size: 20px; }
+
+/* Reloading the program */
+.bdi-src.error { border-left-color: var(--danger); background: var(--danger-soft); }
+.bdi-problems { padding: 10px 16px; background: var(--danger-soft); color: var(--danger); border-bottom: 1px solid var(--border); font-size: 13px; }
+.bdi-problems ul { margin: 6px 0 0; padding-left: 20px; }
+.bdi-problems li.warning { color: var(--warn); }
+label.check { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; cursor: pointer; }

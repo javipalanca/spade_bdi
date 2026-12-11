@@ -294,7 +294,10 @@ class BDIBehaviour(CyclicBehaviour):
         plans = [
             plan
             for (
-                plan_trigger, plan_goal, plan_functor, plan_arity
+                plan_trigger,
+                plan_goal,
+                plan_functor,
+                plan_arity,
             ), group in self.agent.bdi_agent.plans.items()
             if plan_functor == functor
             and (trigger is None or plan_trigger == trigger)
@@ -454,9 +457,9 @@ class BDIBehaviour(CyclicBehaviour):
                             "Rejected BDI message from {}: {}", msg.sender, exc
                         )
                 except ValueError as exc:
-                    if (
-                        intention is not message_intention
-                        or goal_type not in (asp.GoalType.tellHow, asp.GoalType.askHow)
+                    if intention is not message_intention or goal_type not in (
+                        asp.GoalType.tellHow,
+                        asp.GoalType.askHow,
                     ):
                         raise
                     logger.warning("Rejected BDI message from {}: {}", msg.sender, exc)

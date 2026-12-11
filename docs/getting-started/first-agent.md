@@ -116,7 +116,10 @@ fails), the agent drops that intention, logs a warning and goes on with the othe
 ## Pause and resume
 
 `agent.pause_bdi()` stops the reasoning of the agent (its intentions don't run) and `agent.resume_bdi()` resumes it.
-`agent.set_asl("other.asl")` loads another program.
+`agent.set_asl("other.asl")` loads another program, and `agent.reload_asl()` loads the same file again after you edit
+it, keeping the beliefs of the agent. While the reasoning is paused, `await agent.step_bdi()` runs one reasoning cycle.
+A program with errors raises `AslProgramError`, whose `problems` say where they are; when reloading, the agent then
+goes on with the program it had.
 
 ## Next steps
 

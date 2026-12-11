@@ -11,6 +11,12 @@
 - The source lines of subgoals and belief removals are kept, so errors and the
   inspector point to the right line.
 - New example `examples/web_inspector`.
+- Step-by-step reasoning and reloading the program, from the inspector and from code:
+  `await agent.step_bdi()` runs one reasoning cycle while paused, and
+  `agent.reload_asl(keep_beliefs=True)` loads the program again after editing it,
+  keeping the beliefs. A program with errors raises `AslProgramError` (a subclass of
+  `agentspeak.AggregatedError`) with the line of each problem; when reloading, the agent
+  goes on with the program it had.
 - A failed intention (a subgoal without plan, a test goal without belief or a failed
   action) or an achievement goal without plan is dropped and logged, and the agent goes
   on reasoning: before, it stopped the BDI behaviour.

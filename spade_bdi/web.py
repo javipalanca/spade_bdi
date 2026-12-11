@@ -3,6 +3,7 @@ The BDI inspector of the web interface of a BDI agent: its page (``/spade/ext/bd
 and its JSON API (``/spade/api/bdi``). It needs SPADE 4.3 or later.
 """
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -195,6 +196,8 @@ class BDIWebExtension(WebExtension):
         router.add_post("/spade/api/bdi/beliefs/remove", self.remove_belief)
         router.add_post("/spade/api/bdi/goals", self.achieve)
         router.add_post("/spade/api/bdi/{state:pause|resume}", self.set_state)
+        router.add_post("/spade/api/bdi/step", self.step)
+        router.add_post("/spade/api/bdi/reload", self.reload)
 
     def _bdi(self) -> Any:
         agent = self.agent
@@ -255,3 +258,42 @@ class BDIWebExtension(WebExtension):
         else:
             agent.resume_bdi()
         return json_response({"enabled": bool(agent.bdi_enabled)})
+
+    @action
+    async def step(self, request: aioweb.Request) -> aioweb.Response:
+        agent: Any = self.agent
+        require_alive(agent)
+        self._bdi()
+        try:
+            ran = await agent.step_bdi()
+        except RuntimeError as error:
+            raise json_error(aioweb.HTTPConflict, str(error)) from None
+        return json_response({"ran": ran, "cycles": agent.bdi_agent.cycles})
+
+    @action
+    async def reload(self, request: aioweb.Request) -> aioweb.Response:
+        from spade_bdi.bdi import AslProgramError
+
+        agent: Any = self.agent
+        data = await json_body(request)
+        keep_beliefs = data.get("keep_beliefs", True)
+        if not isinstance(keep_beliefs, bool):
+            raise json_error(
+                aioweb.HTTPBadRequest, "keep_beliefs must be true or false"
+            )
+        try:
+            agent.reload_asl(keep_beliefs=keep_beliefs)
+        except AslProgramError as error:
+            raise aioweb.HTTPUnprocessableEntity(
+                text=json.dumps(
+                    {
+                        "error": str(error),
+                        "problems": error.problems,
+                        "source": error.source,
+                    }
+                ),
+                content_type="application/json",
+            ) from None
+        except (FileNotFoundError, RuntimeError) as error:
+            raise json_error(aioweb.HTTPConflict, str(error)) from None
+        return json_response({"file": agent.asl_file, "keep_beliefs": keep_beliefs})

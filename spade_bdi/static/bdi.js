@@ -1,7 +1,7 @@
 // The BDI inspector of SPADE-BDI: the mental state of the agent (beliefs, plans,
 // intentions), its AgentSpeak program and the trace of its reasoning.
 import { html, useState, useMemo, useEffect, useRef, useResource, useStore, api, clock, dateTime, getQuery, setQuery } from "spade/lib.js";
-import { Icon, Badge, Card, Empty, Loading, ErrorBox, Stat, KeyValues, Drawer, EventRow, EventDetail, run } from "spade/ui.js";
+import { Icon, Badge, Card, Empty, Loading, ErrorBox, Stat, KeyValues, Drawer, EventRow, EventDetail, run, toast } from "spade/ui.js";
 
 const API = "/spade/api/bdi";
 const PAGE = "/spade/ext/bdi/";
@@ -46,7 +46,11 @@ function describe(event) {
     case "bdi.state":
       return { icon: d.enabled ? "play" : "pause", tone: d.enabled ? "ok" : "warn", text: html`Reasoning ${d.enabled ? "resumed" : "paused"}` };
     case "bdi.asl.loaded":
-      return { icon: "code", tone: "gray", text: html`Program ${b(d.file)} loaded` };
+      return d.reloaded
+        ? { icon: "refresh", tone: "info", text: html`Program ${b(d.file)} reloaded${d.kept_beliefs ? " (beliefs kept)" : ""}` }
+        : { icon: "code", tone: "gray", text: html`Program ${b(d.file)} loaded` };
+    case "bdi.step":
+      return { icon: "step", tone: "gray", text: d.ran ? html`Step ${b(d.cycle)}` : "Step: no intention could run" };
     case "bdi.plans":
       return { icon: "book", tone: "violet", text: html`Plans changed by ${b(d.event)}${from(d.source)} (${d.plans} plans)` };
     default:
@@ -417,8 +421,14 @@ function highlight(line) {
   return parts;
 }
 
-function Program({ state, events, focus }) {
+function Program({ state, events, focus, problems, onReload }) {
   const source = useResource(`${API}/source`, ["bdi.asl.loaded"]);
+  const [keep, setKeep] = useState(true);
+  const errors = useMemo(() => {
+    const lines = new Map();
+    for (const problem of (problems && problems.list) || []) if (problem.line) lines.set(problem.line, [...(lines.get(problem.line) || []), problem]);
+    return lines;
+  }, [problems]);
   const ref = useRef(null);
   const active = useMemo(() => {
     const lines = new Set();
@@ -440,19 +450,36 @@ function Program({ state, events, focus }) {
     const row = ref.current.querySelector(`[data-line="${focus.line}"]`);
     if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focus, source.data]);
+  useEffect(() => {
+    const first = ((problems && problems.list) || []).find((problem) => problem.line);
+    const row = first && ref.current && ref.current.querySelector(`[data-line="${first.line}"]`);
+    if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [problems]);
 
   if (source.error) return html`<${ErrorBox} error=${source.error} />`;
   if (!source.data) return html`<div class="card"><${Loading} rows=${8} /></div>`;
   if (!source.data.source) return html`<${Empty} icon="code" title="No program">The agent has no AgentSpeak program.<//>`;
-  const lines = source.data.source.replace(/\n$/, "").split("\n");
+  // with errors, the file that has them (the agent still runs the program it had)
+  const broken = Boolean(problems && problems.source);
+  const text = broken ? problems.source : source.data.source;
+  const lines = text.replace(/\n$/, "").split("\n");
   return html`<${Card} title=${html`<span class="mono" title=${source.data.file}>${source.data.file.split(/[\\/]/).pop()}</span>`} icon="code" flush
-      actions=${html`<span class="small muted bdi-legend"><span class="sw active"></span> running now <span class="sw hot"></span> recent activity</span>`}>
+      actions=${html`${!broken && html`<span class="small muted bdi-legend"><span class="sw active"></span> running now <span class="sw hot"></span> recent activity</span>`}
+        <label class="small check" title="Keep what the agent believes now; without it, the agent starts again from the beliefs of the program"><input type="checkbox" checked=${keep} onChange=${(e) => setKeep(e.target.checked)} /> keep beliefs</label>
+        <button class="btn sm" onClick=${() => onReload(keep)} title="Load the program again from its file"><${Icon} name="refresh" size="sm" /> Reload</button>`}>
+    ${problems && html`<div class="bdi-problems">
+      <strong><${Icon} name="alert" size="sm" /> The file has errors: the agent goes on with the program it had. Below, the file with the errors.</strong>
+      <ul>${problems.list.map((problem) => html`<li class=${problem.level}>${problem.line ? html`<span class="mono">line ${problem.line}${problem.column ? `:${problem.column}` : ""}</span> ` : ""}${problem.message}</li>`)}</ul>
+    </div>`}
     <div class="bdi-program scroll" ref=${ref}>
       ${lines.map((text, i) => {
         const n = i + 1;
-        const plan = heads.get(n);
-        const level = heat.get(n) ? Math.ceil((heat.get(n) / max) * 4) : 0;
-        return html`<div key=${n} data-line=${n} class=${`bdi-src ${active.has(n) ? "active" : ""} ${focus && focus.line === n ? "focus" : ""} ${level ? `hot hot-${level}` : ""}`}>
+        // the marks of the running program do not apply to the file with errors
+        const plan = broken ? null : heads.get(n);
+        const level = !broken && heat.get(n) ? Math.ceil((heat.get(n) / max) * 4) : 0;
+        const lineErrors = errors.get(n);
+        return html`<div key=${n} data-line=${n} class=${`bdi-src ${!broken && active.has(n) ? "active" : ""} ${focus && focus.line === n ? "focus" : ""} ${level ? `hot hot-${level}` : ""} ${lineErrors ? "error" : ""}`}
+            title=${lineErrors ? lineErrors.map((problem) => problem.message).join("\n") : undefined}>
           <span class="n">${n}</span><code>${highlight(text)}</code>
           ${plan && plan.uses > 0 && html`<span class="uses" title="Times this plan was chosen">${plan.uses}×</span>`}
         </div>`;
@@ -475,6 +502,7 @@ export function Page() {
   const events = useBdiEvents();
   const [tab, setTabState] = useState(getQuery().tab || "mind");
   const [focus, setFocus] = useState(null);
+  const [problems, setProblems] = useState(null);
   const setTab = (value) => {
     setTabState(value);
     setQuery({ tab: value === "mind" ? "" : value });
@@ -489,6 +517,23 @@ export function Page() {
   const s = state.data;
   const counts = s.counts || {};
   const pause = () => run(api.post(`${API}/${s.enabled ? "pause" : "resume"}`), s.enabled ? "Reasoning paused" : "Reasoning resumed").then(state.reload);
+  const step = () => run(api.post(`${API}/step`)).then((result) => {
+    if (result && !result.ran) toast("No intention could run a step", "info");
+    state.reload();
+  });
+  const reload = async (keepBeliefs) => {
+    try {
+      await api.post(`${API}/reload`, { keep_beliefs: keepBeliefs });
+      setProblems(null);
+      toast("Program reloaded");
+      state.reload();
+    } catch (error) {
+      const found = error.data && error.data.problems;
+      setProblems(found && found.length ? { list: found, source: error.data.source } : null);
+      if (found && found.length) setTab("program");
+      toast(error.message || String(error), "error");
+    }
+  };
   const failed = (counts["bdi.intention.failed"] || 0) + (counts["bdi.goal.failed"] || 0);
 
   return html`<div class="stack fade-in">
@@ -502,6 +547,8 @@ export function Page() {
           ${s.rules.length > 0 && html`<span><${Icon} name="list" size="sm" /> ${s.rules.length} rules</span>`}
         </div>
       </div>
+      ${!s.enabled && s.asl.file && html`<button class="btn" onClick=${step} title="Run one reasoning cycle"><${Icon} name="step" size="sm" /> Step</button>`}
+      ${s.asl.file && html`<button class="btn" onClick=${() => reload(true)} title="Load the program again from its file, keeping the beliefs"><${Icon} name="refresh" size="sm" /> Reload</button>`}
       <button class=${`btn ${s.enabled ? "" : "primary"}`} onClick=${pause}><${Icon} name=${s.enabled ? "pause" : "play"} size="sm" /> ${s.enabled ? "Pause" : "Resume"}</button>
     </section>
     <div class="grid stats">
@@ -527,7 +574,7 @@ export function Page() {
     </div>`}
     ${tab === "trace" && html`<${Trace} events=${events} onShowLine=${showLine} />`}
     ${tab === "plans" && html`<${Plans} plans=${s.plans} onShowLine=${showLine} />`}
-    ${tab === "program" && html`<${Program} state=${s} events=${events} focus=${focus} />`}
+    ${tab === "program" && html`<${Program} state=${s} events=${events} focus=${focus} problems=${problems} onReload=${reload} />`}
   </div>`;
 }
 

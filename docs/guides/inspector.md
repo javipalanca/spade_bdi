@@ -43,6 +43,19 @@ intentions run now and the lines with recent activity.
 
 ![The program of the agent](../assets/images/inspector_program.png)
 
+## Step by step and reloading the program
+
+Pause the reasoning and press **Step** to run one reasoning cycle at a time: the agent reads a message, handles the new
+beliefs and goals, and runs one step of an intention. The mental state, the trace and the lines of the program follow
+each step, which is handy to understand a program or to show how an agent reasons.
+
+Edit the `.asl` file and press **Reload** to load it again without stopping the agent. The agent keeps what it
+believes (in the *Program* tab you can untick *keep beliefs* to start again from the beliefs of the program), drops
+the intentions it had and adopts the initial goals of the program again. If it was paused, it stays paused. If the
+file has errors, the agent goes on with the program it had, and the *Program* tab marks the lines with errors.
+
+From code, the same is `await agent.step_bdi()` and `agent.reload_asl(keep_beliefs=True)`.
+
 ## Events
 
 The reasoning is published as events of the agent, which other code can read (`agent.events.list(kinds=["bdi"])`)
@@ -60,7 +73,8 @@ or follow (`agent.events.subscribe(["bdi"])`):
 | `bdi.intention.failed` | An intention fails (`error`, `line`). |
 | `bdi.plans` | Plans are told or untold (`tellHow`). |
 | `bdi.state` | The reasoning is paused or resumed. |
-| `bdi.asl.loaded` | The program is loaded. |
+| `bdi.asl.loaded` | The program is loaded (`reloaded` and `kept_beliefs` when it is reloaded). |
+| `bdi.step` | A cycle runs step by step (`cycle`, `ran`: whether an intention ran a step). |
 
 ## JSON API
 
@@ -74,6 +88,8 @@ The inspector uses a JSON API under `/spade/api/bdi`, which you can use from oth
 | `POST /spade/api/bdi/beliefs/remove` | Remove a belief. |
 | `POST /spade/api/bdi/goals` | Achieve a goal (`{"goal": "buy"}`). |
 | `POST /spade/api/bdi/pause`, `/resume` | Pause or resume the reasoning. |
+| `POST /spade/api/bdi/step` | Run one reasoning cycle while paused (`409` if it is not paused). |
+| `POST /spade/api/bdi/reload` | Load the program again (`{"keep_beliefs": false}` to start from its beliefs). If the program has errors, `422` with the `problems` (`line`, `column`, `level`, `message`). |
 
 The `POST` requests need a JSON body and come from the pages of the agent (see the
 [web interface](https://spadeagents.eu/docs/spade/guides/web/) of SPADE).
