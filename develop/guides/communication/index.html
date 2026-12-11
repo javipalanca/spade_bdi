@@ -824,6 +824,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#starting-the-agents-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting the agents together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1368,6 +1379,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#starting-the-agents-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting the agents together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1476,7 +1498,24 @@ the goal type. The receiver sends each matching plan back in its own <code>tellH
 <div class="highlight"><span class="filename">receiver.asl</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>+hello(X)[source(Sender)] &lt;-
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    .print(&quot;Got hello&quot;, X, &quot;from&quot;, Sender).
 </code></pre></div>
-<p>The <code>examples/</code> folder of the repository has an example of each illocution (see <a href="../../examples/">Examples</a>).</p>
+<h2 id="starting-the-agents-together">Starting the agents together<a class="headerlink" href="#starting-the-agents-together" title="Permanent link">&para;</a></h2>
+<p>If the sender starts first, its <code>!start</code> may send the message before the receiver exists, and the message is lost.
+Start them together, at a barrier (SPADE 4.3 or later): each agent waits, without reasoning, until all of them have
+started, and then they all begin at once.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">spade</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">spade_bdi.bdi</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDIAgent</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="n">receiver</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="s2">&quot;receiver@localhost&quot;</span><span class="p">,</span> <span class="s2">&quot;secret&quot;</span><span class="p">,</span> <span class="s2">&quot;receiver.asl&quot;</span><span class="p">)</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="n">sender</span> <span class="o">=</span> <span class="n">BDIAgent</span><span class="p">(</span><span class="s2">&quot;sender@localhost&quot;</span><span class="p">,</span> <span class="s2">&quot;secret&quot;</span><span class="p">,</span> <span class="s2">&quot;sender.asl&quot;</span><span class="p">)</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="k">await</span> <span class="n">spade</span><span class="o">.</span><span class="n">start_agents</span><span class="p">([</span><span class="n">receiver</span><span class="p">,</span> <span class="n">sender</span><span class="p">],</span> <span class="n">barrier</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>The agents of several programs or machines meet with <code>agent.start(barrier=spade.Barrier(name, jids))</code>, with the same
+name and JIDs in every program: see
+<a href="https://spadeagents.eu/docs/spade/develop/guides/barrier/">Starting agents together</a> in the SPADE documentation.</p>
+<p>The <code>examples/</code> folder of the repository has an example of each illocution (see <a href="../../examples/">Examples</a>); they
+all start their agents together.</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <p>Malformed messages and unknown illocutions are logged and rejected without stopping the BDI behaviour. But SPADE-BDI
 doesn't authorize the senders: any agent can tell beliefs, ask for goals or send plans.</p>
