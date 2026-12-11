@@ -1676,18 +1676,21 @@ label with its publication date when known, then validate the package:</p>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>$<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>dev<span class="w"> </span>pytest
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>$<span class="w"> </span>make<span class="w"> </span>dist
 </code></pre></div>
-<p>Review and commit the changes before merging the release. Create the release
-tag and publish the package only after the release is approved:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>make<span class="w"> </span>release
+<p>Review and commit the changes before merging the release. Once the release is
+merged into <code>master</code>, tag it and push the tag:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span>master<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>$<span class="w"> </span>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>X.Y.Z<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;SPADE-BDI X.Y.Z&quot;</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>$<span class="w"> </span>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>X.Y.Z
 </code></pre></div>
-<p>Both <code>make dist</code> and <code>make release</code> replace any existing files in <code>dist/</code>
-before building. <code>make release</code> uploads the resulting distributions to
-PyPI using <code>uv publish</code>; configure credentials using uv's publication
-settings. To verify the release without uploading, run:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$<span class="w"> </span>make<span class="w"> </span>release<span class="w"> </span><span class="nv">UV_PUBLISH_FLAGS</span><span class="o">=</span>--dry-run
-</code></pre></div>
-<p>The GitHub Actions workflows run the checks and publish the documentation; they do
-not publish the package to PyPI. The <code>docs.yml</code> workflow publishes each push to
+<p>The tag runs the <code>publish.yml</code> workflow, which checks that the tag is the version
+of the package, builds it with <code>uv build</code>, publishes it on PyPI with <code>uv publish</code>
+(PyPI Trusted Publishing, no token) and creates the GitHub release of the tag,
+with the notes of the version in <code>HISTORY.md</code> and the distributions.</p>
+<p><code>make release</code> publishes from a local copy instead (configure the credentials
+with uv's publication settings, e.g. <code>UV_PUBLISH_TOKEN</code>); <code>make release
+UV_PUBLISH_FLAGS=--dry-run</code> builds without uploading. Both <code>make dist</code> and <code>make
+release</code> replace any existing files in <code>dist/</code> before building.</p>
+<p>The <code>docs.yml</code> workflow publishes each push to
 <code>develop</code> at <a href="https://spadeagents.eu/docs/spade_bdi/develop/">https://spadeagents.eu/docs/spade_bdi/develop/</a> and each push to
 <code>master</code> at <a href="https://spadeagents.eu/docs/spade_bdi/">https://spadeagents.eu/docs/spade_bdi/</a>.</p>
 
