@@ -407,7 +407,11 @@ class TracedAgent(asp_runtime.Agent):
 
     def step(self) -> bool:
         if self.publish is None:
-            return bool(super().step())
+            # not traced (no event bus): only the count of reasoning steps
+            result = bool(super().step())
+            if result:
+                self.cycles += 1
+            return result
         intention = self._running()
         finishing = intention is not None and not intention.instr
         line = instruction_line(intention)
