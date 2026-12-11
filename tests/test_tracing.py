@@ -193,3 +193,57 @@ def test_bdi_agent_without_trace(tmp_path):
     if hasattr(agent, "events"):
         assert agent.events.list(kinds=["bdi"]) == []
         assert "bdi" not in getattr(agent.web.dashboard, "extensions", {})
+
+
+def test_a_plan_told_by_another_agent_is_traced():
+    agent, recorder = build("!go.\n+!go <- +started.\n")
+    run(agent)
+    told = asp.Literal(
+        "plain_text", ("+!greet : friendly <- +greeted.",)
+    ).with_annotation(asp.Literal("source", (asp.Literal("alice@localhost"),)))
+    agent.call(asp.Trigger.addition, asp.GoalType.tellHow, told, runtime.Intention())
+
+    [plans] = recorder.of("bdi.plans")
+    assert plans["source"] == "alice@localhost"
+    assert plans["plans"] == 2
+
+    # the new plan is used, and the trace shows its context
+    agent.call(
+        asp.Trigger.addition,
+        asp.GoalType.belief,
+        asp.Literal("friendly"),
+        runtime.Intention(),
+    )
+    agent.call(
+        asp.Trigger.addition,
+        asp.GoalType.achievement,
+        asp.Literal("greet"),
+        runtime.Intention(),
+    )
+    run(agent)
+    selected = recorder.of("bdi.plan.selected")[-1]
+    assert selected["event"] == "+!greet"
+    assert selected["context"] == "friendly"
+    assert ("greeted", 0) in agent.beliefs
+
+
+def test_the_lines_of_subgoals_and_branches_are_traced():
+    program = (
+        "!go.\n"  # 1
+        "+!go <-\n"  # 2
+        "    !!later;\n"  # 3
+        "    if (false) {\n"  # 4
+        '        .print("never");\n'  # 5
+        "    } else {\n"  # 6
+        '        .print("else");\n'  # 7
+        "    }.\n"  # 8
+        "+!later <- +done.\n"  # 9
+    )
+    agent, recorder = build(program)
+    run(agent)
+
+    later = [d for d in recorder.of("bdi.goal") if d["event"] == "+!later"]
+    assert later and later[0]["line"] == 3
+    [action] = [d for d in recorder.of("bdi.action") if d["action"] == ".print"]
+    assert action["line"] == 7
+    assert ("done", 0) in agent.beliefs

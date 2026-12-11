@@ -28,6 +28,10 @@
   and every call queued a removal of every older value. Now only the last value remains.
 - New `set_beliefs(name, values)` to replace a belief with several values at once:
   unchanged values generate no event.
+- The examples start their agents together, at a barrier (`spade.start_agents(agents, barrier=True)`, SPADE 4.3):
+  a BDI agent at a barrier does not reason until all the agents have started.
+- Fixed `remove_belief()`: it only removed the beliefs set from Python, not those
+  written in the program or told by other agents.
 - `set_belief()` and `remove_belief()` accept lists and tuples, which become
   AgentSpeak lists: before, they stopped the BDI behaviour.
 - Requires Python 3.11 or later.

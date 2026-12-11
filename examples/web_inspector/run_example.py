@@ -37,12 +37,11 @@ class Trader(BDIAgent):
 
 async def main(server, password, port):
     bank = BDIAgent(f"bank@{server}", password, str(HERE / "bank.asl"))
-    await bank.start()
-    bank.web.start(hostname="localhost", port=port + 1)
-
     trader = Trader(f"trader@{server}", password, str(HERE / "trader.asl"))
     trader.bdi.set_belief("bank", f"bank@{server}")
-    await trader.start()
+    # they begin together: the trader does not pay a bank that does not exist yet
+    await spade.start_agents([bank, trader], barrier=True)
+    bank.web.start(hostname="localhost", port=port + 1)
     trader.web.start(hostname="localhost", port=port)
 
     print(f"Trader: http://localhost:{port}/spade/ext/bdi/")
