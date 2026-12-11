@@ -1,13 +1,14 @@
 import asyncio
 from collections import deque
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch, mock_open
+from unittest.mock import ANY, MagicMock, patch, mock_open
 
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from spade_bdi.bdi import BDIAgent
 from spade_bdi.bdi_behaviour import BDIBehaviour
+from spade_bdi.tracing import TracedActions, TracedAgent
 
 
 @pytest.fixture
@@ -117,8 +118,13 @@ def test_load_asl(bdi_agent):
 
     mock_file.assert_called_once_with(bdi_agent.asl_file)
     bdi_agent.bdi_env._build_agent.assert_called_once_with(
-        mock_file(), bdi_agent.bdi_actions, name="test"
+        mock_file(), ANY, agent_cls=TracedAgent, name="test"
     )
+    # the actions of the agent, traced
+    actions = bdi_agent.bdi_env._build_agent.call_args.args[1]
+    assert isinstance(actions, TracedActions)
+    assert actions.parent is bdi_agent.bdi_actions
+    assert bdi_agent.asl_source == asl_payload
     assert bdi_agent.bdi_agent.name == "test@localhost"
     assert bdi_agent.bdi_enabled is True
 

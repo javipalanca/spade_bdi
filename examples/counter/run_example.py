@@ -42,7 +42,7 @@ class CounterAgent(BDIAgent):
                     self.agent.bdi.set_belief('type', 'dec')
                 else:
                     self.agent.bdi.set_belief('type', 'inc')
-            except Exception as e:
+            except Exception:
                 print("No belief 'type'.")
 
     class RemoveBeliefsBehav(TimeoutBehaviour):

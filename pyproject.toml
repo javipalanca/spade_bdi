@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 name = "spade_bdi"
 dynamic = ["version"]
 dependencies = [
-    "spade>=4.1.4",
+    "spade>=4.2.1",
     "agentspeak>=0.2.2",
     "loguru>=0.7.3",
     # SPADE's embedded XMPP server uses SQLAlchemy's async API.
@@ -19,15 +19,14 @@ description = "Plugin for the SPADE multi-agent platform to implement BDI agents
 authors = [{ name = "Javi Palanca", email = "jpalanca@gmail.com" }]
 maintainers = [{ name = "Javi Palanca", email = "jpalanca@gmail.com" }]
 license = "MIT"
-readme = "README.rst"
+readme = "README.md"
 keywords = ["spade", "spade_bdi", "bdi", "cognitive"]
-requires-python = ">=3.10, <3.15"
+requires-python = ">=3.11, <3.15"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -41,7 +40,7 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = [
-    "bump-my-version==1.3.0",
+    "bump-my-version==1.8.7",
     "wheel==0.47.0",
     "watchdog==6.0.0",
     "ruff>=0.15.13",
@@ -52,14 +51,17 @@ dev = [
 ]
 
 docs = [
-    "Sphinx==8.1.3",
-    "sphinx-rtd-theme==3.1.0"
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.8.2",
+    "mkdocstrings[python]==1.0.8",
+    "mkdocstrings-python==2.0.11",
+    "pymdown-extensions==12.3",
 ]
 
 [project.urls]
 Homepage = "https://spadeagents.eu/plugins/spade-bdi/"
 Repository = "https://github.com/javipalanca/spade_bdi"
-Documentation = "https://spade-bdi.readthedocs.io"
+Documentation = "https://spadeagents.eu/docs/spade_bdi/"
 
 [project.scripts]
 spade = "spade.cli:cli"
@@ -68,6 +70,9 @@ spade = "spade.cli:cli"
 packages = ["spade_bdi"]
 include-package-data = true
 
+[tool.setuptools.package-data]
+spade_bdi = ["static/*"]
+
 [tool.setuptools.dynamic]
 version = {attr = "spade_bdi.__version__"}
 
@@ -75,7 +80,7 @@ version = {attr = "spade_bdi.__version__"}
 lint.select = ["E", "F"]
 lint.ignore = ["E501"]
 line-length = 88
-target-version = "py38"
+target-version = "py311"
 
 [tool.ruff.format]
 quote-style = "double"
@@ -89,7 +94,7 @@ known-first-party = ["spade_bdi"]
 relative_files = true
 
 [tool.tox]
-env_list = ["py39", "py310", "py311", "py312", "flake8"]
+env_list = ["py311", "py312", "py313", "py314", "lint"]
 
 [tool.tox.env.lint]
 basepython = "python"

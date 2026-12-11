@@ -50,11 +50,11 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr htmlcov/
 	rm -fr .pytest_cache
 
-lint: ## check style with flake8
-	flake8 spade_bdi tests
+lint: ## check style with ruff
+	uv run --extra dev ruff check .
 
 test: ## run tests quickly with the default Python
-	py.test
+	uv run --extra dev pytest
 
 test-all: ## run tests on every Python version with tox
 	tox
@@ -65,16 +65,11 @@ coverage: ## check code coverage quickly with the default Python
 	coverage html
 	$(BROWSER) htmlcov/index.html
 
-docs: ## generate Sphinx HTML documentation, including API docs
-	rm -f docs/spade_bdi.rst
-	rm -f docs/modules.rst
-	sphinx-apidoc -o docs/ spade_bdi
-	$(MAKE) -C docs clean
-	$(MAKE) -C docs html
-	$(BROWSER) docs/_build/html/index.html
+docs: ## generate the MkDocs documentation (in site/), failing on warnings
+	uv run --extra docs mkdocs build --strict
 
-servedocs: docs ## compile the docs watching for changes
-	watchmedo shell-command -p '*.rst' -c '$(MAKE) -C docs html' -R -D .
+servedocs: ## serve the documentation at http://127.0.0.1:8000, reloading it on changes
+	uv run --extra docs mkdocs serve
 
 release: dist ## package and upload a release
 	uv publish $(UV_PUBLISH_FLAGS)
@@ -84,4 +79,4 @@ dist: ## builds source and wheel package, replacing old distributions
 	ls -l dist
 
 install: clean ## install the package to the active Python's site-packages
-	python setup.py install
+	pip install .

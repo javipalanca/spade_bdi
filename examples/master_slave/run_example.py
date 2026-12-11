@@ -27,7 +27,7 @@ class MasterAgent(BDIAgent):
                         self.agent.bdi.set_belief('type', 'dec')
                     else:
                         self.agent.bdi.set_belief('type', 'inc')
-                except Exception as e:
+                except Exception:
                     self.kill()
 
     class RemoveBeliefsBehav(TimeoutBehaviour):
