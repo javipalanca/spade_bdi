@@ -27,7 +27,7 @@ class MasterAgent(BDIAgent):
                         self.agent.bdi.set_belief('type', 'dec')
                     else:
                         self.agent.bdi.set_belief('type', 'inc')
-                except Exception as e:
+                except Exception:
                     self.kill()
 
     class RemoveBeliefsBehav(TimeoutBehaviour):
@@ -39,17 +39,18 @@ class MasterAgent(BDIAgent):
 async def main(server, password):
     b = BDIAgent("slave_1@{}".format(server), password, "slave.asl")
     b.bdi.set_belief("master", "master@{}".format(server))
-    await b.start()
 
     c = BDIAgent("slave_2@{}".format(server), password, "slave.asl")
     c.pause_bdi()
-    await c.start()
 
     a = MasterAgent("master@{}".format(server), password, "master.asl")
     a.bdi.set_belief("slave1", "slave_1@{}".format(server))
     a.bdi.set_belief("slave2", "slave_2@{}".format(server))
     a.bdi.set_belief('type', 'dec')
-    await a.start()
+
+    # the agents begin together, once all of them have started: no message is
+    # sent to an agent that does not exist yet
+    await spade.start_agents([b, c, a], barrier=True)
 
     await asyncio.sleep(2)
     print("Enabling BDI for slave2")

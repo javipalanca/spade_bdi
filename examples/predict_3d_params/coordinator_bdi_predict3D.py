@@ -14,11 +14,8 @@ Execution:
 # Standard libraries
 import asyncio
 import json
-import logging
 import os
-import random
 from datetime import datetime
-from typing import Optional
 
 # Third-party libraries
 import agentspeak as asp
@@ -30,7 +27,6 @@ from colorama import Fore, Style, init
 from spade.agent import Agent
 from spade.behaviour import CyclicBehaviour
 from spade.message import Message
-from spade.template import Template
 from spade_bdi.bdi import BDIAgent
 
 # Initialize colorama for Windows compatibility
@@ -112,10 +108,14 @@ class ValidateBehaviour(CyclicBehaviour):
                 extruder_temperature = data.get("extruder_temperature")
                 bed_temperature = data.get("bed_temperature")
             errors = []
-            if not (30 <= float(speed) <= 120): errors.append("speed out of range [30,120] mm/s")
-            if not (0.10 <= float(layer_height) <= 0.30): errors.append("layer_height out of range [0.10,0.30] mm")
-            if not (180 <= float(extruder_temperature) <= 240): errors.append("extruder_temperature out of range [180,240] °C")
-            if not (50 <= float(bed_temperature) <= 70): errors.append("bed_temperature out of range [50,70] °C")
+            if not (30 <= float(speed) <= 120):
+                errors.append("speed out of range [30,120] mm/s")
+            if not (0.10 <= float(layer_height) <= 0.30):
+                errors.append("layer_height out of range [0.10,0.30] mm")
+            if not (180 <= float(extruder_temperature) <= 240):
+                errors.append("extruder_temperature out of range [180,240] °C")
+            if not (50 <= float(bed_temperature) <= 70):
+                errors.append("bed_temperature out of range [50,70] °C")
             result = {"ok": len(errors) == 0}
             if errors:
                 result["reasons"] = errors
@@ -254,7 +254,7 @@ class CoordinatorAgentBDI(BDIAgent):
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
-            print_agent_msg("COORDINATOR", f"💾 Parameters saved successfully!", status="SUCCESS")
+            print_agent_msg("COORDINATOR", "💾 Parameters saved successfully!", status="SUCCESS")
             print_data("Save Location", path, AGENT_COLORS['COORDINATOR'])
             # Signal end to the app
             self.save_completed = True

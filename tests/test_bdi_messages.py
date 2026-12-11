@@ -344,3 +344,51 @@ def test_ask_how_logs_plans_without_source():
         send.assert_not_awaited()
 
     asyncio.run(run())
+
+
+def test_set_belief_with_python_lists_and_tuples():
+    async def run():
+        behaviour = make_behaviour("+items([First|_]) <- +first(First).")
+        behaviour.set_belief("items", ["a", "b"])
+        behaviour.set_belief("pair", 1, [2, 3])
+        await asyncio.wait_for(behaviour.run(), 1)
+        await asyncio.wait_for(behaviour.run(), 1)
+        await asyncio.wait_for(behaviour.run(), 1)
+        assert behaviour.get_belief_value("items") == ("[a, b]",)
+        assert behaviour.get_belief_value("pair") == ("1", "[2, 3]")
+        assert behaviour.get_belief_value("first") == ("a",)
+
+        behaviour.remove_belief("pair", 1, [2, 3])
+        await asyncio.wait_for(behaviour.run(), 1)
+        assert not any(belief.startswith("pair") for belief in behaviour.get_beliefs())
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "failing",
+    [
+        "?location(Where)",  # a test goal without belief
+        "!undefined_goal",  # a subgoal without plan
+        ".fail",  # an action that fails
+    ],
+)
+def test_a_failed_intention_is_dropped_and_the_agent_goes_on(failing):
+    async def run():
+        behaviour = make_behaviour(
+            f"!broken.\n!counting.\n"
+            f"+!broken <- +before; {failing}; +after.\n"
+            f"+!counting <- +count(1); +count(2).\n"
+        )
+        with patch("spade_bdi.bdi_behaviour.logger") as logger:
+            for _ in range(10):
+                await asyncio.wait_for(behaviour.run(), 1)
+
+        assert logger.warning.call_count == 1
+        beliefs = behaviour.get_beliefs()
+        assert "before" in beliefs
+        assert "after" not in beliefs
+        assert behaviour.get_belief_value("count") is not None
+        assert not behaviour.agent.bdi_agent.intentions
+
+    asyncio.run(run())

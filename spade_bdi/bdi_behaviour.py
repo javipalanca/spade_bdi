@@ -1,22 +1,55 @@
 import asyncio
-from collections import deque
+from collections import defaultdict, deque
+from typing import Any, Iterable
 
 import agentspeak as asp
 from loguru import logger
 from spade.behaviour import CyclicBehaviour
 from spade.message import Message
 
+from spade_bdi.tracing import error_text
 from spade_bdi.utils import as_agentspeak_term, parse_literal
 
 PERCEPT_TAG = frozenset([asp.Literal("source", (asp.Literal("percept"),))])
 
 
 class BeliefNotInitiated(Exception):
-    pass
+    """A belief group exists but holds no belief."""
 
 
 class BDIBehaviour(CyclicBehaviour):
-    def add_actions(self):
+    """The behaviour that runs the AgentSpeak program of a `BDIAgent`.
+
+    It is created by the agent and available as `agent.bdi`: use it to read and
+    change the beliefs of the agent from Python.
+    """
+
+    #: Longest time (seconds) an idle reasoning cycle sleeps before checking again. New
+    #: beliefs, messages and `wake()` end the sleep immediately, and `.wait(ms)`
+    #: deadlines are honoured, so this is only a safety net.
+    IDLE_MAX_SLEEP = 0.1
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._wakeup = asyncio.Event()
+
+    def wake(self) -> None:
+        """Run the reasoning cycle now if it is sleeping because it had nothing to do.
+
+        `set_belief`, `set_beliefs`, `remove_belief` and incoming messages call it.
+        Call it after changing the agent state by other means (e.g. appending to
+        `bdi_intention_buffer` directly), or the change is noticed after at most
+        `IDLE_MAX_SLEEP` seconds.
+        """
+        self._wakeup.set()
+
+    async def enqueue(self, message):
+        await super().enqueue(message)
+        self.wake()
+
+    def add_actions(self) -> None:
+        """Add the `.send` action of SPADE-BDI to the actions of the agent."""
+
         @self.agent.bdi_actions.add(".send", 3)
         def _send(agent, term, intention):
             receivers = asp.grounded(term.args[0], intention.scope)
@@ -36,59 +69,135 @@ class BDIBehaviour(CyclicBehaviour):
                 self.agent.submit(self.send(msg))
             yield
 
-    def set_belief(self, name: str, *args):
-        """Set an agent's belief. If it already exists, updates it."""
+    @staticmethod
+    def _percept(name: str, args) -> asp.Literal:
         new_args = ()
         for x in args:
             if isinstance(x, str):
                 new_args += (asp.Literal(x),)
             else:
-                new_args += (x,)
-        term = asp.Literal(name, tuple(new_args), PERCEPT_TAG)
+                new_args += (as_agentspeak_term(x),)
+        return asp.Literal(name, tuple(new_args), PERCEPT_TAG)
+
+    def _queue(self, trigger, term):
+        self.agent.bdi_intention_buffer.append(
+            (trigger, asp.GoalType.belief, term, asp.runtime.Intention())
+        )
+
+    def _pending_beliefs(self, group):
+        """Beliefs of `group` (functor, arity) as they will be once the belief events
+        already queued in `bdi_intention_buffer` are applied, in insertion order."""
+        state = dict.fromkeys(self.agent.bdi_agent.beliefs.get(group, ()))
+        for trigger, goal_type, term, _ in self.agent.bdi_intention_buffer:
+            if (
+                goal_type != asp.GoalType.belief
+                or not isinstance(term, asp.Literal)
+                or term.literal_group() != group
+            ):
+                continue
+            if trigger == asp.Trigger.addition:
+                state[term] = None
+            elif term in state:
+                del state[term]
+            else:
+                for belief in state:
+                    if asp.unifies(term, belief):
+                        del state[belief]
+                        break
+        return list(state)
+
+    def set_belief(self, name: str, *args: Any) -> None:
+        """Set a belief of the agent.
+
+        The belief has a single value: it replaces the beliefs with the same name and
+        number of arguments, including the values set earlier in the same reasoning
+        cycle. For beliefs with several values at once (e.g. one per visible object),
+        use `set_beliefs`. The belief is added with the source `percept`.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+        """
+        term = self._percept(name, args)
         found = False
-        for belief in list(self.agent.bdi_agent.beliefs[term.literal_group()]):
+        for belief in self._pending_beliefs(term.literal_group()):
             if asp.unifies(term, belief):
                 found = True
             else:
-                self.agent.bdi_intention_buffer.append(
-                    (
-                        asp.Trigger.removal,
-                        asp.GoalType.belief,
-                        belief,
-                        asp.runtime.Intention(),
-                    )
-                )
+                self._queue(asp.Trigger.removal, belief)
         if not found:
-            self.agent.bdi_intention_buffer.append(
-                (
-                    asp.Trigger.addition,
-                    asp.GoalType.belief,
-                    term,
-                    asp.runtime.Intention(),
-                )
-            )
+            self._queue(asp.Trigger.addition, term)
+        self.wake()
 
-    def remove_belief(self, name: str, *args):
-        """Remove an existing agent's belief."""
-        new_args = ()
-        for x in args:
-            if isinstance(x, str):
-                new_args += (asp.Literal(x),)
-            else:
-                new_args += (x,)
-        term = asp.Literal(name, tuple(new_args), PERCEPT_TAG)
-        self.agent.bdi_intention_buffer.append(
-            (
-                asp.Trigger.removal,
-                asp.GoalType.belief,
-                term,
-                asp.runtime.Intention(),
-            )
+    def set_beliefs(self, name: str, values: Iterable[Any]) -> None:
+        """Replace all the beliefs with a name, with one belief per value.
+
+        `set_beliefs("enemy", [(1, 10.5), (2, 7.0)])` leaves exactly `enemy(1, 10.5)`
+        and `enemy(2, 7.0)`. The beliefs that don't change generate no event, those no
+        longer present are removed (with no values, all of them, whatever their arity),
+        and only the new ones are added: each new value triggers the `+name(...)` plans.
+
+        Args:
+            name: The functor of the beliefs.
+            values: The arguments of each belief: a tuple, or a single value for a
+                belief with one argument.
+        """
+        wanted = defaultdict(dict)  # group -> ordered set of terms
+        for args in values:
+            if not isinstance(args, tuple):
+                args = (args,)
+            term = self._percept(name, args)
+            wanted[term.literal_group()][term] = None
+        groups = {group for group in self.agent.bdi_agent.beliefs if group[0] == name}
+        groups.update(
+            term.literal_group()
+            for _, goal_type, term, _ in self.agent.bdi_intention_buffer
+            if goal_type == asp.GoalType.belief
+            and isinstance(term, asp.Literal)
+            and term.functor == name
         )
+        groups.update(wanted)
+        for group in sorted(groups, key=lambda g: g[1]):
+            current = self._pending_beliefs(group)
+            terms = wanted.get(group, {})
+            for belief in current:
+                if belief not in terms:
+                    self._queue(asp.Trigger.removal, belief)
+            current = set(current)
+            for term in terms:
+                if term not in current:
+                    self._queue(asp.Trigger.addition, term)
+        self.wake()
 
-    def get_belief(self, key: str, source=False):
-        """Get an agent's existing belief. The first belief matching
-        <key> is returned. Keep <source> False to strip source."""
+    def remove_belief(self, name: str, *args: Any) -> None:
+        """Remove a belief of the agent, whatever its source: set from Python, written
+        in the program or told by another agent.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+        """
+        term = self._percept(name, args)
+        for belief in self._pending_beliefs(term.literal_group()):
+            if asp.unifies(term, belief):
+                self._queue(asp.Trigger.removal, belief)
+        self.wake()
+
+    def get_belief(self, key: str, source: bool = False) -> str | None:
+        """Get the first belief with a name.
+
+        Args:
+            key: The functor of the belief.
+            source: Whether to keep its source annotation.
+
+        Returns:
+            The belief as text, or `None` if there is no belief with that name.
+
+        Raises:
+            BeliefNotInitiated: The beliefs with that name were all removed.
+        """
         belief = self._find_belief(key)
         if belief is not None:
             return self._remove_source(str(belief), source)
@@ -112,16 +221,34 @@ class BDIBehaviour(CyclicBehaviour):
                 belief = belief.split("[source")[0]
         return belief.replace('"', "")
 
-    def get_belief_value(self, key: str):
-        """Get an agent's existing value or values of the <key> belief. The first belief matching
-        <key> is returned"""
+    def get_belief_value(self, key: str) -> tuple[str, ...] | None:
+        """Get the arguments of the first belief with a name.
+
+        Args:
+            key: The functor of the belief.
+
+        Returns:
+            Its arguments as a tuple of strings (each argument keeps its
+                commas and nested terms), an empty tuple for a belief without
+                arguments, or `None` if there is no belief with that name.
+
+        Raises:
+            BeliefNotInitiated: The beliefs with that name were all removed.
+        """
         belief = self._find_belief(key)
         if belief is not None:
             return tuple(asp.asl_str(arg) for arg in belief.args)
         return None
 
-    def get_beliefs(self, source=False):
-        """Get agent's beliefs.Keep <source> False to strip source."""
+    def get_beliefs(self, source: bool = False) -> list[str]:
+        """Get the first belief of each name.
+
+        Args:
+            source: Whether to keep their source annotations.
+
+        Returns:
+            The beliefs as text.
+        """
         belief_list = []
         for beliefs in self.agent.bdi_agent.beliefs:
             try:
@@ -132,8 +259,12 @@ class BDIBehaviour(CyclicBehaviour):
                 pass
         return belief_list
 
-    def print_beliefs(self, source=False):
-        """Print agent's beliefs.Keep <source> False to strip source."""
+    def print_beliefs(self, source: bool = False) -> None:
+        """Print all the beliefs of the agent.
+
+        Args:
+            source: Whether to print their source annotations.
+        """
         for beliefs in self.agent.bdi_agent.beliefs.values():
             for belief in beliefs:
                 print(self._remove_source(str(belief), source))
@@ -167,7 +298,10 @@ class BDIBehaviour(CyclicBehaviour):
         plans = [
             plan
             for (
-                plan_trigger, plan_goal, plan_functor, plan_arity
+                plan_trigger,
+                plan_goal,
+                plan_functor,
+                plan_arity,
             ), group in self.agent.bdi_agent.plans.items()
             if plan_functor == functor
             and (trigger is None or plan_trigger == trigger)
@@ -242,11 +376,40 @@ class BDIBehaviour(CyclicBehaviour):
         return intention
 
     async def run(self):
-        """Run one reasoning cycle."""
+        """Run one reasoning cycle; sleep if there is nothing to do."""
         if not self.agent.bdi_enabled:
             await asyncio.sleep(0.1)
             return
 
+        await self._reason()
+
+        if self.is_idle():
+            await self._sleep_until_needed()
+
+    def is_idle(self) -> bool:
+        """No queued events or messages and no intention that can make progress now."""
+        if self.agent.bdi_intention_buffer or self.mailbox_size():
+            return False
+        env = self.agent.bdi_agent.env
+        for stack in self.agent.bdi_agent.intentions:
+            if stack and (stack[-1].waiter is None or stack[-1].waiter.poll(env)):
+                return False
+        return True
+
+    async def _sleep_until_needed(self):
+        # Without this the cycle never awaits: an idle agent called step() thousands of
+        # times per second, starving every other agent and behaviour in the process.
+        timeout = self.IDLE_MAX_SLEEP
+        deadline = self.agent.bdi_agent.shortest_deadline()
+        if deadline is not None:
+            timeout = max(0.0, min(timeout, deadline - self.agent.bdi_agent.env.time()))
+        self._wakeup.clear()
+        try:
+            await asyncio.wait_for(self._wakeup.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+
+    async def _reason(self):
         msg = await self.receive(timeout=0)
         message_intention = None
         if msg:
@@ -283,12 +446,24 @@ class BDIBehaviour(CyclicBehaviour):
                         self.agent.bdi_agent.call(trigger, goal_type, term, intention)
                 except (asp.AslError, asp.AggregatedError) as exc:
                     if intention is not message_intention:
-                        raise
-                    logger.warning("Rejected BDI message from {}: {}", msg.sender, exc)
+                        # e.g. an achievement goal with no applicable plan: drop the event
+                        # instead of stopping the agent (it would fail again every cycle).
+                        logger.warning(
+                            "{}: dropped event {}{}{}: {}",
+                            self.agent.bdi_agent.name,
+                            trigger.value,
+                            goal_type.value,
+                            term,
+                            exc,
+                        )
+                    else:
+                        logger.warning(
+                            "Rejected BDI message from {}: {}", msg.sender, exc
+                        )
                 except ValueError as exc:
-                    if (
-                        intention is not message_intention
-                        or goal_type not in (asp.GoalType.tellHow, asp.GoalType.askHow)
+                    if intention is not message_intention or goal_type not in (
+                        asp.GoalType.tellHow,
+                        asp.GoalType.askHow,
                     ):
                         raise
                     logger.warning("Rejected BDI message from {}: {}", msg.sender, exc)
@@ -313,4 +488,34 @@ class BDIBehaviour(CyclicBehaviour):
                     )
                 self.agent.bdi_intention_buffer.popleft()
 
-        self.agent.bdi_agent.step()
+        stack = self._next_intention_stack()
+        try:
+            self.agent.bdi_agent.step()
+        except (asp.AslError, asp.AggregatedError) as exc:
+            # As in Jason without a recovery plan: the failed intention is dropped,
+            # and the agent goes on with the others.
+            self._drop_intention_stack(stack)
+            logger.warning(
+                "An intention of {} failed and was dropped: {}",
+                getattr(self.agent, "jid", "the agent"),
+                error_text(exc),
+            )
+
+    def _next_intention_stack(self):
+        """The intention stack that the next step of the agent runs."""
+        bdi_agent = self.agent.bdi_agent
+        for stack in bdi_agent.intentions:
+            if not stack:
+                continue
+            waiter = stack[-1].waiter
+            if waiter is not None and not waiter.poll(bdi_agent.env):
+                continue
+            return stack
+        return None
+
+    def _drop_intention_stack(self, stack):
+        intentions = self.agent.bdi_agent.intentions
+        for index, other in enumerate(intentions):
+            if other is stack:
+                del intentions[index]
+                return

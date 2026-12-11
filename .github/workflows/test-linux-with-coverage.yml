@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     name: Python ${{ matrix.python }} with coverage
 
     steps:
@@ -26,11 +26,14 @@ jobs:
     - name: Set up dependencies
       run: |
         uv sync --extra dev
+        # the inspector needs a SPADE with web extensions (4.3): measure it with the
+        # SPADE in development; the other jobs test with the SPADE released
+        uv pip install "spade @ git+https://github.com/javipalanca/spade@develop"
     - name: Run coverage
       run: |
-        uv run coverage erase
-        uv run coverage run --source=spade_bdi -m pytest -q
-        uv run coverage xml -o coverage.xml
+        uv run --no-sync coverage erase
+        uv run --no-sync coverage run --source=spade_bdi -m pytest -q
+        uv run --no-sync coverage xml -o coverage.xml
     - name: Coveralls
       uses: javipalanca/coveralls-python-action@31fafbfb3c47517ba9e351626a482111152e79f7 # develop
       with:
