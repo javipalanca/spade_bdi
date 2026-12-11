@@ -1247,10 +1247,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#040-2026-12-11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        0.4.0 (2026-12-11)
       
     </span>
   </a>
@@ -1432,10 +1432,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#040-2026-12-11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        0.4.0 (2026-12-11)
       
     </span>
   </a>
@@ -1600,43 +1600,20 @@
 
 
 <h1 id="history">History<a class="headerlink" href="#history" title="Permanent link">&para;</a></h1>
-<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="040-2026-12-11">0.4.0 (2026-12-11)<a class="headerlink" href="#040-2026-12-11" title="Permanent link">&para;</a></h2>
+<p>The most important changes; all the details are in the
+<a href="https://github.com/javipalanca/spade_bdi/blob/master/CHANGELOG.md">changelog</a>.</p>
 <ul>
-<li>BDI inspector in the web interface of the agent (with SPADE 4.3 or later):
-  beliefs, intentions, plans, the program and a live trace of the reasoning;
-  add and remove beliefs, achieve goals, pause and resume the reasoning.</li>
-<li>The reasoning is published as events of the agent (<code>bdi.*</code>): beliefs, goals,
-  chosen plans, actions and finished or failed intentions, with the lines of the
-  program. <code>BDIAgent(..., trace=False)</code> disables it.</li>
-<li>The source lines of subgoals and belief removals are kept, so errors and the
-  inspector point to the right line.</li>
-<li>New example <code>examples/web_inspector</code>.</li>
-<li>Step-by-step reasoning and reloading the program, from the inspector and from code:
-  <code>await agent.step_bdi()</code> runs one reasoning cycle while paused, and
-  <code>agent.reload_asl(keep_beliefs=True)</code> loads the program again after editing it,
-  keeping the beliefs. A program with errors raises <code>AslProgramError</code> (a subclass of
-  <code>agentspeak.AggregatedError</code>) with the line of each problem; when reloading, the agent
-  goes on with the program it had.</li>
-<li>A failed intention (a subgoal without plan, a test goal without belief or a failed
-  action) or an achievement goal without plan is dropped and logged, and the agent goes
-  on reasoning: before, it stopped the BDI behaviour.</li>
-<li>An idle agent no longer busy-loops: the cycle sleeps until a belief changes, a message
-  arrives or a <code>.wait</code> ends (at most <code>BDIBehaviour.IDLE_MAX_SLEEP</code>, 0.1 s). 50 idle
-  agents went from a full CPU core to about 1 %. New <code>BDIBehaviour.wake()</code> and
-  <code>BDIBehaviour.is_idle()</code>.</li>
-<li>Fixed <code>set_belief()</code> called several times in the same cycle: all the values were kept
-  and every call queued a removal of every older value. Now only the last value remains.</li>
-<li>New <code>set_beliefs(name, values)</code> to replace a belief with several values at once:
-  unchanged values generate no event.</li>
-<li>The examples start their agents together, at a barrier (<code>spade.start_agents(agents, barrier=True)</code>, SPADE 4.3):
-  a BDI agent at a barrier does not reason until all the agents have started.</li>
-<li>Fixed <code>remove_belief()</code>: it only removed the beliefs set from Python, not those
-  written in the program or told by other agents.</li>
-<li><code>set_belief()</code> and <code>remove_belief()</code> accept lists and tuples, which become
-  AgentSpeak lists: before, they stopped the BDI behaviour.</li>
-<li>Requires Python 3.11 or later.</li>
-<li>The documentation moves to MkDocs and is published at
-  <a href="https://spadeagents.eu/docs/spade_bdi/">https://spadeagents.eu/docs/spade_bdi/</a> (no longer on Read the Docs).</li>
+<li><strong>BDI inspector</strong> in the web interface of the agent (SPADE 4.3 or later): beliefs, intentions, plans, the program
+  and a live trace of the reasoning; add and remove beliefs, achieve goals, pause, step by step and reload the
+  program.</li>
+<li>The reasoning is published as <code>bdi.*</code> events of the agent.</li>
+<li><strong>Resilient reasoning</strong>: a failed intention is dropped and logged, and the agent goes on (before, the BDI behaviour
+  stopped).</li>
+<li><strong>Idle agents no longer busy-loop</strong>: 50 idle agents went from a full CPU core to about 1 %.</li>
+<li>Beliefs: <code>set_beliefs()</code>, and fixes in <code>set_belief()</code> and <code>remove_belief()</code>.</li>
+<li>The examples start their agents together, at a barrier (SPADE 4.3).</li>
+<li>Requires Python 3.11 or later. The documentation moves to MkDocs, at <a href="https://spadeagents.eu/docs/spade_bdi/">https://spadeagents.eu/docs/spade_bdi/</a>.</li>
 </ul>
 <h2 id="034-2026-11-29">0.3.4 (2026-11-29)<a class="headerlink" href="#034-2026-11-29" title="Permanent link">&para;</a></h2>
 <ul>
