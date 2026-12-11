@@ -9,11 +9,13 @@ from spade_bdi.bdi import BDIAgent
 async def main(server, password):
     b = BDIAgent("slave_1@{}".format(server), password, "slave.asl")
     b.bdi.set_belief("master", "master@{}".format(server))
-    await b.start()
 
     a = BDIAgent("master@{}".format(server), password, "master.asl")
     a.bdi.set_belief("slave1", "slave_1@{}".format(server))
-    await a.start()
+
+    # the agents begin together, once all of them have started: no message is
+    # sent to an agent that does not exist yet
+    await spade.start_agents([b, a], barrier=True)
 
     await asyncio.sleep(2)
     await a.stop()

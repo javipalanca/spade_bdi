@@ -126,7 +126,9 @@ def test_api(agent):
         )
         assert response.status == 404
 
-        response = await client.post("/spade/api/bdi/goals", json={"goal": "!greet(bob)"})
+        response = await client.post(
+            "/spade/api/bdi/goals", json={"goal": "!greet(bob)"}
+        )
         assert response.status == 200
         run(agent)
         assert "greeted(bob)" in {b["text"] for b in bdi_info(agent)["beliefs"]}
@@ -155,3 +157,29 @@ def test_api(agent):
 def test_the_events_are_described_for_the_pages(agent):
     kinds = {e.kind for e in agent.events.list()}
     assert {"bdi.asl.loaded", "bdi.state"} <= kinds
+
+
+def test_an_intention_waiting_shows_for_what(tmp_path):
+    asl = tmp_path / "waiting.asl"
+    asl.write_text(
+        '!sleep.\n!listen.\n+!sleep <- .wait(60000).\n+!listen <- .wait("+ready").\n'
+    )
+    agent = BDIAgent("waiting@localhost", "secret", str(asl))
+    run(agent)
+
+    waits = [s["frames"][-1]["waiting"] for s in bdi_info(agent)["intentions"]]
+
+    timed = [w for w in waits if "seconds" in w]
+    assert len(timed) == 1 and 0 < timed[0]["seconds"] <= 60
+    assert [w["event"] for w in waits if "event" in w] == ["+ready"]
+
+
+def test_reload_when_the_file_is_gone(agent, tmp_path):
+    async def test(client):
+        (tmp_path / "counter.asl").unlink()
+        response = await client.post("/spade/api/bdi/reload", json={})
+        assert response.status == 409
+        # the agent keeps the program it had
+        assert "count" in str(agent.bdi_agent.beliefs)
+
+    with_client(agent, test)

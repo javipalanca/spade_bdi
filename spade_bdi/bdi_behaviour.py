@@ -171,14 +171,18 @@ class BDIBehaviour(CyclicBehaviour):
         self.wake()
 
     def remove_belief(self, name: str, *args: Any) -> None:
-        """Remove a belief of the agent.
+        """Remove a belief of the agent, whatever its source: set from Python, written
+        in the program or told by another agent.
 
         Args:
             name: The functor of the belief.
             *args: Its arguments: strings become atoms, and lists and tuples
                 become AgentSpeak lists.
         """
-        self._queue(asp.Trigger.removal, self._percept(name, args))
+        term = self._percept(name, args)
+        for belief in self._pending_beliefs(term.literal_group()):
+            if asp.unifies(term, belief):
+                self._queue(asp.Trigger.removal, belief)
         self.wake()
 
     def get_belief(self, key: str, source: bool = False) -> str | None:

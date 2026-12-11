@@ -89,7 +89,29 @@ A sender tells a belief to a receiver, which reacts to it:
     .print("Got hello", X, "from", Sender).
 ```
 
-The `examples/` folder of the repository has an example of each illocution (see [Examples](../examples.md)).
+## Starting the agents together
+
+If the sender starts first, its `!start` may send the message before the receiver exists, and the message is lost.
+Start them together, at a barrier (SPADE 4.3 or later): each agent waits, without reasoning, until all of them have
+started, and then they all begin at once.
+
+```python
+import spade
+from spade_bdi.bdi import BDIAgent
+
+
+async def main():
+    receiver = BDIAgent("receiver@localhost", "secret", "receiver.asl")
+    sender = BDIAgent("sender@localhost", "secret", "sender.asl")
+    await spade.start_agents([receiver, sender], barrier=True)
+```
+
+The agents of several programs or machines meet with `agent.start(barrier=spade.Barrier(name, jids))`, with the same
+name and JIDs in every program: see
+[Starting agents together](https://spadeagents.eu/docs/spade/develop/guides/barrier/) in the SPADE documentation.
+
+The `examples/` folder of the repository has an example of each illocution (see [Examples](../examples.md)); they
+all start their agents together.
 
 ## Security
 
