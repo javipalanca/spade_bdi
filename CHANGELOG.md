@@ -3,6 +3,16 @@
 All the changes of each version, in detail. The [history](HISTORY.md) summarizes them. The changes before 0.4.0 are
 only in the history.
 
+## [Unreleased]
+
+### Changed
+
+- **`set_belief()` adds the belief and keeps the others with the same name**, as `+name(...)` does in AgentSpeak:
+  `set_belief("enemy", 1)` and `set_belief("enemy", 2)` leave both beliefs. Before, it replaced the beliefs with the
+  same name and number of arguments. To replace them (a value that changes, such as the health), say it:
+  `set_belief("health", 80, replace=True)`. A belief the agent already has still generates no event. The examples
+  that update a value use `replace=True`.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

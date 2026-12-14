@@ -1,5 +1,10 @@
 # History
 
+## Unreleased
+
+- `set_belief()` no longer replaces the beliefs with the same name: it adds one more, as `+name(...)`. Replace them
+  with `set_belief(name, *args, replace=True)`.
+
 ## 0.4.0 (2026-12-11)
 
 The most important changes; all the details are in the

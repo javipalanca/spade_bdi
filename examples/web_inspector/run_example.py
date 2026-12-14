@@ -26,9 +26,9 @@ class Trader(BDIAgent):
         """The market: a new price every few seconds, and sometimes a salary (percepts)."""
 
         async def run(self):
-            self.agent.bdi.set_belief("price", random.randint(5, 30))
+            self.agent.bdi.set_belief("price", random.randint(5, 30), replace=True)
             if random.random() < 0.25:
-                self.agent.bdi.set_belief("salary", random.randint(30, 60))
+                self.agent.bdi.set_belief("salary", random.randint(30, 60), replace=True)
 
     async def setup(self):
         # with a template, so that it does not receive (and keep) the BDI messages

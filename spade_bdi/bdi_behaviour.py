@@ -106,25 +106,34 @@ class BDIBehaviour(CyclicBehaviour):
                         break
         return list(state)
 
-    def set_belief(self, name: str, *args: Any) -> None:
-        """Set a belief of the agent.
+    def set_belief(self, name: str, *args: Any, replace: bool = False) -> None:
+        """Add a belief to the agent.
 
-        The belief has a single value: it replaces the beliefs with the same name and
-        number of arguments, including the values set earlier in the same reasoning
-        cycle. For beliefs with several values at once (e.g. one per visible object),
-        use `set_beliefs`. The belief is added with the source `percept`.
+        The other beliefs with the same name stay, as with `+name(...)` in AgentSpeak:
+        `set_belief("enemy", 1)` and `set_belief("enemy", 2)` leave `enemy(1)` and
+        `enemy(2)`. A belief the agent already has generates no event.
+
+        With `replace=True` the belief has a single value: it replaces the beliefs with
+        the same name and number of arguments (like `-+name(...)`), including the values
+        set earlier in the same reasoning cycle. Use it for values that change, such as
+        `set_belief("health", 80, replace=True)`. To leave exactly a set of values (e.g.
+        one per visible object), use `set_beliefs`.
+
+        The belief is added with the source `percept`.
 
         Args:
             name: The functor of the belief.
             *args: Its arguments: strings become atoms, and lists and tuples
                 become AgentSpeak lists.
+            replace: Whether it replaces the beliefs with the same name and number of
+                arguments (Default value = False).
         """
         term = self._percept(name, args)
         found = False
         for belief in self._pending_beliefs(term.literal_group()):
             if asp.unifies(term, belief):
                 found = True
-            else:
+            elif replace:
                 self._queue(asp.Trigger.removal, belief)
         if not found:
             self._queue(asp.Trigger.addition, term)

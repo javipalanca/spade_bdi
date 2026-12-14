@@ -95,9 +95,14 @@ agent.bdi.set_beliefs("enemy", [(1, 10.5), (2, 7.0)])  # enemy(1, 10.5) and enem
 agent.bdi.set_beliefs("enemy", [])                     # no enemy beliefs
 ```
 
-`set_belief()` keeps a single value even if you call it several times in the same reasoning cycle:
-`set_belief("health", 90)` and then `set_belief("health", 80)` leave only `health(80)`, and both trigger the
-`+health(H)` plans.
+`set_belief()` adds a belief and keeps the others with the same name, as `+name(...)` does in AgentSpeak:
+`set_belief("enemy", 1)` and then `set_belief("enemy", 2)` leave `enemy(1)` and `enemy(2)`. A belief the agent
+already has generates no event.
+
+For a value that changes (the health, a position...), replace it with `replace=True`, as `-+name(...)` does: it
+replaces the beliefs with the same name and number of arguments, even those set earlier in the same reasoning cycle.
+`set_belief("health", 90, replace=True)` and then `set_belief("health", 80, replace=True)` leave only `health(80)`,
+and both trigger the `+health(H)` plans.
 
 The beliefs set from Python have the source `percept`: for the agent, they come from its environment.
 

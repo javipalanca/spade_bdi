@@ -32,16 +32,16 @@ class CounterAgent(BDIAgent):
 
     class ResetCounterBehav(PeriodicBehaviour):
         async def run(self):
-            self.agent.bdi.set_belief('counter', 0)
+            self.agent.bdi.set_belief('counter', 0, replace=True)
 
     class SwitchBeliefBehav(PeriodicBehaviour):
         async def run(self):
             try:
                 type = self.agent.bdi.get_belief_value("type")[0]
                 if type == 'inc':
-                    self.agent.bdi.set_belief('type', 'dec')
+                    self.agent.bdi.set_belief('type', 'dec', replace=True)
                 else:
-                    self.agent.bdi.set_belief('type', 'inc')
+                    self.agent.bdi.set_belief('type', 'inc', replace=True)
             except Exception:
                 print("No belief 'type'.")
 
