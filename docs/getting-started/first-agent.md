@@ -132,11 +132,20 @@ Events tell what changed, not what is still true. A plan that must go on while a
 an enemy while it is in sight) starts with the event and goes on as a goal that checks the belief in its context:
 
 ```
-+enemy(Id) : not attacking <- +attacking; !attack.
-+!attack : enemy(Id) <- .print("attacking", Id); .wait(200); !attack.
++enemy(Id) <- !engage.
+
++!engage : attacking.                   // already attacking: nothing to do
++!engage <- +attacking; !!attack.
+
++!attack : enemy(Id) <- .print("attacking", Id); .wait(200); !!attack.
 +!attack <- -attacking.
 ```
 
+- The check is in a goal (`!engage`), not in the context of `+enemy(Id)`: several enemies can arrive in the same
+  reasoning cycle, and the contexts of their plans are all checked before any of them adds `attacking`. An intention
+  runs until it waits, so the first `!engage` adds `attacking` before the next one checks it.
+- `!!attack` goes on in a new intention, so the loop does not stack one frame per round (`!attack` as the last
+  step of its own plan would).
 The beliefs set from Python have the source `percept`: for the agent, they come from its environment.
 
 ## The reasoning cycle
