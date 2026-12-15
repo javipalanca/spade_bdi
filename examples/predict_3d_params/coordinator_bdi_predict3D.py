@@ -83,14 +83,14 @@ class Receiver(CyclicBehaviour):
         # Tuner: list of 4 values -> predicted(V,H,TE,TC)
         if isinstance(data, list) and len(data) == 4:
             v, h, te, tc = data
-            self.agent.bdi.set_belief("predicted", v, h, te, tc, replace=True)
+            self.agent.bdi.set_belief("predicted", v, h, te, tc)
         # Validator: dict with ok
         elif isinstance(data, dict) and "ok" in data:
             if data.get("ok"):
                 self.agent.bdi.set_belief("validation_ok")
             else:
                 reasons = ", ".join(data.get("reasons", [])[:3]) if data.get("reasons") else data.get("error", "unknown")
-                self.agent.bdi.set_belief("validation_failed", reasons, replace=True)
+                self.agent.bdi.set_belief("validation_failed", reasons)
 
 """3D parameter validator."""
 class ValidateBehaviour(CyclicBehaviour):

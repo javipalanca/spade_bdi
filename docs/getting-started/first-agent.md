@@ -54,11 +54,39 @@ To use another XMPP server, remove it and use a JID and a password of that serve
 `agent.bdi` is the behaviour that runs the program (a [`BDIBehaviour`](../reference/bdi_behaviour.md)). Use it to work with
 the beliefs of the agent from Python, for example from another behaviour that reads a sensor.
 
-Set a belief. It replaces the beliefs with the same name and number of arguments, and triggers the plans for its
-addition (`+car(Color)`):
+There are four ways to change the beliefs, the same as in AgentSpeak. Only the update replaces other beliefs, and
+only the ones it says:
+
+| Python | AgentSpeak | What it does |
+|---|---|---|
+| `add_belief(name, *args)` | `+name(...)` | adds the belief, keeping the others with the same name |
+| `update_belief(name, *args)` | `-+name(...)` | replaces the beliefs with the same name and number of arguments |
+| `update_belief(name, *args, key=n)` | `-name(A1..An,_,...); +name(...)` | replaces only those whose first `n` arguments are the same |
+| `remove_belief(name, *args)` | `-name(...)` | removes it |
+| `set_beliefs(name, values)` | percepts | leaves exactly a set of beliefs: adds the new ones, removes the missing ones |
+
+`set_belief(name, *args)` is `update_belief(name, *args)`. Every one of them triggers the plans of the beliefs it adds
+(`+car(Color)`) and removes (`-car(Color)`), and none generates an event for a belief that does not change.
+
+A belief with a single value, such as the health of a robot, is updated:
 
 ```python
-agent.bdi.set_belief("car", "blue")
+agent.bdi.update_belief("health", 80)  # health(80), whatever health it had
+agent.bdi.set_belief("car", "blue")    # the same: car(blue)
+```
+
+A belief with several values, such as the friends of an agent, is added and removed one by one:
+
+```python
+agent.bdi.add_belief("friend", "ana")
+agent.bdi.add_belief("friend", "luis")    # friend(ana) and friend(luis)
+agent.bdi.remove_belief("friend", "ana")  # friend(luis)
+```
+
+To change one element of such a set, tell `update_belief` how many arguments identify it:
+
+```python
+agent.bdi.update_belief("distance", "ana", 12.5, key=1)  # replaces distance(ana, _), keeps distance(luis, _)
 ```
 
 Read the first belief with a name, or the first belief of each name:
@@ -86,31 +114,36 @@ Remove a belief:
 agent.bdi.remove_belief("car", "blue")
 ```
 
-For a belief with several values at once (for example, one per visible object), set them all with `set_beliefs()`.
-It leaves exactly those beliefs: the values that don't change generate no event, those no longer present are removed
-(with no values, all of them), and only the new ones trigger the `+name(...)` plans:
+When the environment tells the whole set at once (for example, one belief per visible object), use `set_beliefs()`.
+It works as the percepts of AgentSpeak: the values that don't change generate no event, those no longer present are
+removed (with no values, all of them), and only the new ones trigger the `+name(...)` plans. A value that changes is
+removed and added again:
 
 ```python
 agent.bdi.set_beliefs("enemy", [(1, 10.5), (2, 7.0)])  # enemy(1, 10.5) and enemy(2, 7.0)
 agent.bdi.set_beliefs("enemy", [])                     # no enemy beliefs
 ```
 
-`set_belief()` adds a belief and keeps the others with the same name, as `+name(...)` does in AgentSpeak:
-`set_belief("enemy", 1)` and then `set_belief("enemy", 2)` leave `enemy(1)` and `enemy(2)`. A belief the agent
-already has generates no event.
+`update_belief()` keeps a single value even if you call it several times in the same reasoning cycle:
+`update_belief("health", 90)` and then `update_belief("health", 80)` leave only `health(80)`, and both trigger the
+`+health(H)` plans.
 
-For a value that changes (the health, a position...), replace it with `replace=True`, as `-+name(...)` does: it
-replaces the beliefs with the same name and number of arguments, even those set earlier in the same reasoning cycle.
-`set_belief("health", 90, replace=True)` and then `set_belief("health", 80, replace=True)` leave only `health(80)`,
-and both trigger the `+health(H)` plans.
+Events tell what changed, not what is still true. A plan that must go on while a belief holds (for example, attacking
+an enemy while it is in sight) starts with the event and goes on as a goal that checks the belief in its context:
+
+```
++enemy(Id) : not attacking <- +attacking; !attack.
++!attack : enemy(Id) <- .print("attacking", Id); .wait(200); !attack.
++!attack <- -attacking.
+```
 
 The beliefs set from Python have the source `percept`: for the agent, they come from its environment.
 
 ## The reasoning cycle
 
 The `BDIBehaviour` runs one reasoning cycle after another while there is work to do: new beliefs, messages, or
-intentions that can go on. When there is none, it sleeps until a belief changes (`set_belief()`, `set_beliefs()`,
-`remove_belief()`), a message arrives or a `.wait(ms)` ends, so idle agents don't use the CPU. It checks again at
+intentions that can go on. When there is none, it sleeps until a belief changes (`add_belief()`, `update_belief()`,
+`set_belief()`, `set_beliefs()`, `remove_belief()`), a message arrives or a `.wait(ms)` ends, so idle agents don't use the CPU. It checks again at
 least every `BDIBehaviour.IDLE_MAX_SLEEP` seconds (0.1 by default). If you change the state of the agent by other
 means (for example, appending to `agent.bdi_intention_buffer`), call `agent.bdi.wake()`.
 

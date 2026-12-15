@@ -224,56 +224,15 @@ def test_paused_agent_is_not_idle_spinning():
     asyncio.run(run())
 
 
-# --- 3. set_belief: adds by default; replace=True keeps a single value ------------------
-
-
-def test_set_belief_adds_without_removing_the_others():
-    behaviour = make_behaviour()
-    behaviour.set_belief("enemy", 1)
-    behaviour.set_belief("enemy", 2)
-    apply_buffer(behaviour)
-    behaviour.set_belief("enemy", 3)
-    apply_buffer(behaviour)
-    assert sorted(beliefs(behaviour, "enemy", 1)) == ["enemy(1)", "enemy(2)", "enemy(3)"]
-
-
-def test_set_belief_of_a_belief_it_has_generates_no_event():
-    behaviour = make_behaviour()
-    behaviour.set_belief("enemy", 1)
-    apply_buffer(behaviour)
-    behaviour.set_belief("enemy", 1)
-    assert apply_buffer(behaviour) == 0
-    assert beliefs(behaviour, "enemy", 1) == ["enemy(1)"]
-
-
-def test_set_belief_fires_a_plan_for_each_new_value():
-    async def run():
-        behaviour = make_behaviour("+enemy(E) <- +seen(E).")
-        behaviour.set_belief("enemy", 1)
-        behaviour.set_belief("enemy", 2)
-        await settle(behaviour)
-        assert sorted(beliefs(behaviour, "seen", 1)) == ["seen(1)", "seen(2)"]
-        assert sorted(beliefs(behaviour, "enemy", 1)) == ["enemy(1)", "enemy(2)"]
-
-    asyncio.run(run())
-
-
-def test_set_belief_keeps_beliefs_with_other_arguments_count():
-    behaviour = make_behaviour()
-    behaviour.set_belief("car", "blue", "big")
-    behaviour.set_belief("car", "yellow", replace=True)
-    apply_buffer(behaviour)
-    assert beliefs(behaviour, "car", 2) == ["car(blue, big)"]
-    assert beliefs(behaviour, "car", 1) == ["car(yellow)"]
-
+# --- 3. set_belief: single-valued updates, linear number of events ------------------------
 
 
 def test_set_belief_twice_before_a_cycle_keeps_only_the_last_value():
     behaviour = make_behaviour()
-    behaviour.set_belief("health", 100, replace=True)
+    behaviour.set_belief("health", 100)
     apply_buffer(behaviour)
-    behaviour.set_belief("health", 90, replace=True)
-    behaviour.set_belief("health", 80, replace=True)
+    behaviour.set_belief("health", 90)
+    behaviour.set_belief("health", 80)
     apply_buffer(behaviour)
     assert beliefs(behaviour, "health", 1) == ["health(80)"]
 
@@ -281,10 +240,10 @@ def test_set_belief_twice_before_a_cycle_keeps_only_the_last_value():
 def test_set_belief_events_grow_linearly():
     behaviour = make_behaviour()
     for value in range(20):
-        behaviour.set_belief("position", value, replace=True)
+        behaviour.set_belief("position", value)
     first = apply_buffer(behaviour)
     for value in range(20, 40):
-        behaviour.set_belief("position", value, replace=True)
+        behaviour.set_belief("position", value)
     second = apply_buffer(behaviour)
     assert first <= 2 * 20
     assert second <= 2 * 20 + 1  # it used to be 20 * 21 = 420
@@ -293,22 +252,111 @@ def test_set_belief_events_grow_linearly():
 
 def test_set_belief_with_the_current_value_generates_no_event():
     behaviour = make_behaviour()
-    behaviour.set_belief("ammo", 50, replace=True)
+    behaviour.set_belief("ammo", 50)
     apply_buffer(behaviour)
-    behaviour.set_belief("ammo", 50, replace=True)
+    behaviour.set_belief("ammo", 50)
     assert apply_buffer(behaviour) == 0
 
 
 def test_set_belief_still_fires_a_plan_for_every_update():
     async def run():
         behaviour = make_behaviour("+health(H) <- +seen(H).")
-        behaviour.set_belief("health", 90, replace=True)
-        behaviour.set_belief("health", 80, replace=True)
+        behaviour.set_belief("health", 90)
+        behaviour.set_belief("health", 80)
         await settle(behaviour)
         assert beliefs(behaviour, "seen", 1) == ["seen(80)", "seen(90)"]
         assert beliefs(behaviour, "health", 1) == ["health(80)"]
 
     asyncio.run(run())
+
+
+# --- 3b. add_belief and update_belief: +name(...) and -+name(...) --------------------------
+
+
+def test_add_belief_keeps_the_other_values():
+    behaviour = make_behaviour()
+    behaviour.add_belief("enemy", 1)
+    behaviour.add_belief("enemy", 2)
+    apply_buffer(behaviour)
+    behaviour.add_belief("enemy", 3)
+    apply_buffer(behaviour)
+    assert beliefs(behaviour, "enemy", 1) == ["enemy(1)", "enemy(2)", "enemy(3)"]
+
+
+def test_add_belief_of_a_belief_it_has_generates_no_event():
+    behaviour = make_behaviour()
+    behaviour.add_belief("enemy", 1)
+    apply_buffer(behaviour)
+    behaviour.add_belief("enemy", 1)
+    assert apply_buffer(behaviour) == 0
+
+
+def test_add_belief_fires_a_plan_for_each_new_value():
+    async def run():
+        behaviour = make_behaviour("+enemy(Id) <- +seen(Id).")
+        behaviour.add_belief("enemy", 1)
+        behaviour.add_belief("enemy", 2)
+        await settle(behaviour)
+        assert beliefs(behaviour, "seen", 1) == ["seen(1)", "seen(2)"]
+
+    asyncio.run(run())
+
+
+def test_add_belief_keeps_beliefs_with_another_number_of_arguments():
+    behaviour = make_behaviour()
+    behaviour.add_belief("car", "blue")
+    behaviour.add_belief("car", "blue", "big")
+    apply_buffer(behaviour)
+    assert beliefs(behaviour, "car", 1) == ["car(blue)"]
+    assert beliefs(behaviour, "car", 2) == ["car(blue, big)"]
+
+
+def test_update_belief_replaces_every_value():
+    behaviour = make_behaviour()
+    behaviour.add_belief("health", 100)
+    behaviour.add_belief("health", 90)
+    apply_buffer(behaviour)
+    behaviour.update_belief("health", 80)
+    apply_buffer(behaviour)
+    assert beliefs(behaviour, "health", 1) == ["health(80)"]
+
+
+def test_update_belief_with_a_key_replaces_only_that_element():
+    behaviour = make_behaviour()
+    behaviour.set_beliefs("enemy", [(1, 10.0), (2, 20.0), (3, 30.0)])
+    apply_buffer(behaviour)
+    behaviour.update_belief("enemy", 2, 5.0, key=1)
+    assert apply_buffer(behaviour) == 2  # -enemy(2, 20) and +enemy(2, 5)
+    assert beliefs(behaviour, "enemy", 2) == ["enemy(1, 10)", "enemy(2, 5)", "enemy(3, 30)"]
+    behaviour.update_belief("enemy", 4, 1.0, key=1)  # a new element: added
+    apply_buffer(behaviour)
+    assert len(beliefs(behaviour, "enemy", 2)) == 4
+
+
+def test_update_belief_with_the_current_value_generates_no_event():
+    behaviour = make_behaviour()
+    behaviour.set_beliefs("enemy", [(1, 10.0), (2, 20.0)])
+    apply_buffer(behaviour)
+    behaviour.update_belief("enemy", 2, 20.0, key=1)
+    assert apply_buffer(behaviour) == 0
+
+
+def test_update_belief_rejects_a_key_longer_than_the_arguments():
+    behaviour = make_behaviour()
+    with pytest.raises(ValueError):
+        behaviour.update_belief("enemy", 1, key=2)
+    with pytest.raises(ValueError):
+        behaviour.update_belief("enemy", 1, key=-1)
+
+
+def test_set_belief_is_update_belief():
+    behaviour = make_behaviour()
+    behaviour.add_belief("type", "inc")
+    behaviour.add_belief("type", "dec")
+    apply_buffer(behaviour)
+    behaviour.set_belief("type", "inc")
+    apply_buffer(behaviour)
+    assert beliefs(behaviour, "type", 1) == ["type(inc)"]
 
 
 # --- 4. set_beliefs: replace a multi-valued percept at once --------------------------------
@@ -366,5 +414,30 @@ def test_set_beliefs_wakes_up_an_idle_cycle():
         behaviour.set_beliefs("enemy", [(1,)])
         await asyncio.wait_for(sleeper, 1)
         assert time.monotonic() - started < 0.1
+
+    asyncio.run(run())
+
+
+def test_a_goal_goes_on_while_a_belief_holds():
+    """The pattern of the docs: an event starts it, a goal keeps it while the belief holds."""
+
+    async def run():
+        behaviour = make_behaviour(
+            """
+            shots(0).
+            +enemy(Id) : not attacking <- +attacking; !attack.
+            +!attack : enemy(Id) & shots(N) <- -+shots(N + 1); .wait(5); !attack.
+            +!attack <- -attacking.
+            """
+        )
+        behaviour.set_beliefs("enemy", [(7,)])  # one event, the enemy stays still
+        for _ in range(60):
+            await behaviour.run()
+            await asyncio.sleep(0.002)
+        shots = int(beliefs(behaviour, "shots", 1)[0][6:-1])
+        assert shots > 3  # it kept attacking with no new event
+        behaviour.set_beliefs("enemy", [])
+        await settle(behaviour)
+        assert beliefs(behaviour, "attacking", 0) == []
 
     asyncio.run(run())

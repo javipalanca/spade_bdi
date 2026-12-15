@@ -24,9 +24,9 @@ class MasterAgent(BDIAgent):
                 try:
                     count_type = self.agent.bdi.get_belief_value("type")[0]
                     if count_type == 'inc':
-                        self.agent.bdi.set_belief('type', 'dec', replace=True)
+                        self.agent.bdi.set_belief('type', 'dec')
                     else:
-                        self.agent.bdi.set_belief('type', 'inc', replace=True)
+                        self.agent.bdi.set_belief('type', 'inc')
                 except Exception:
                     self.kill()
 

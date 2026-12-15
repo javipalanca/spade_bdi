@@ -5,13 +5,16 @@ only in the history.
 
 ## [Unreleased]
 
+### Added
+
+- `add_belief(name, *args)` adds a belief and keeps the others with the same name (`+name(...)`).
+- `update_belief(name, *args, key=None)` replaces the beliefs with the same name and number of arguments
+  (`-+name(...)`); with `key=n`, only those whose first `n` arguments are the same (one element of a set).
+- Getting started: the four ways to change beliefs, and the pattern for a plan that goes on while a belief holds.
+
 ### Changed
 
-- **`set_belief()` adds the belief and keeps the others with the same name**, as `+name(...)` does in AgentSpeak:
-  `set_belief("enemy", 1)` and `set_belief("enemy", 2)` leave both beliefs. Before, it replaced the beliefs with the
-  same name and number of arguments. To replace them (a value that changes, such as the health), say it:
-  `set_belief("health", 80, replace=True)`. A belief the agent already has still generates no event. The examples
-  that update a value use `replace=True`.
+- `set_belief()` is documented as `update_belief()`: it still replaces, as in 0.4.0.
 
 ## [0.4.0] - 2026-12-11
 

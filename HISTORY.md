@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- `set_belief()` no longer replaces the beliefs with the same name: it adds one more, as `+name(...)`. Replace them
-  with `set_belief(name, *args, replace=True)`.
+- Beliefs as in AgentSpeak: `add_belief()` (`+`, keeps the others), `update_belief()` (`-+`, with `key=n` for one
+  element of a set), `remove_belief()` (`-`) and `set_beliefs()` (percepts). `set_belief()` is `update_belief()`.
 
 ## 0.4.0 (2026-12-11)
 

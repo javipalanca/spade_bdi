@@ -36,7 +36,8 @@ class BDIBehaviour(CyclicBehaviour):
     def wake(self) -> None:
         """Run the reasoning cycle now if it is sleeping because it had nothing to do.
 
-        `set_belief`, `set_beliefs`, `remove_belief` and incoming messages call it.
+        `add_belief`, `update_belief`, `set_belief`, `set_beliefs`, `remove_belief` and
+        incoming messages call it.
         Call it after changing the agent state by other means (e.g. appending to
         `bdi_intention_buffer` directly), or the change is noticed after at most
         `IDLE_MAX_SLEEP` seconds.
@@ -106,38 +107,78 @@ class BDIBehaviour(CyclicBehaviour):
                         break
         return list(state)
 
-    def set_belief(self, name: str, *args: Any, replace: bool = False) -> None:
-        """Add a belief to the agent.
+    def add_belief(self, name: str, *args: Any) -> None:
+        """Add a belief, keeping the others with the same name (`+name(...)`).
 
-        The other beliefs with the same name stay, as with `+name(...)` in AgentSpeak:
-        `set_belief("enemy", 1)` and `set_belief("enemy", 2)` leave `enemy(1)` and
-        `enemy(2)`. A belief the agent already has generates no event.
-
-        With `replace=True` the belief has a single value: it replaces the beliefs with
-        the same name and number of arguments (like `-+name(...)`), including the values
-        set earlier in the same reasoning cycle. Use it for values that change, such as
-        `set_belief("health", 80, replace=True)`. To leave exactly a set of values (e.g.
-        one per visible object), use `set_beliefs`.
-
-        The belief is added with the source `percept`.
+        `add_belief("enemy", 1)` and `add_belief("enemy", 2)` leave `enemy(1)` and
+        `enemy(2)`. A belief the agent already has generates no event. The belief is
+        added with the source `percept`.
 
         Args:
             name: The functor of the belief.
             *args: Its arguments: strings become atoms, and lists and tuples
                 become AgentSpeak lists.
-            replace: Whether it replaces the beliefs with the same name and number of
-                arguments (Default value = False).
         """
+        term = self._percept(name, args)
+        if not any(asp.unifies(term, b) for b in self._pending_beliefs(term.literal_group())):
+            self._queue(asp.Trigger.addition, term)
+        self.wake()
+
+    def update_belief(self, name: str, *args: Any, key: int | None = None) -> None:
+        """Update a belief: it replaces the beliefs it stands for (`-+name(...)`).
+
+        Without `key`, the belief has a single value: it replaces every belief with the
+        same name and number of arguments, including the values set earlier in the same
+        reasoning cycle. `update_belief("health", 80)` leaves only `health(80)`.
+
+        With `key=n`, it replaces only the beliefs whose first `n` arguments are the
+        same: one element of a set of beliefs, identified by them.
+        `update_belief("enemy", 7, 12.5, key=1)` replaces `enemy(7, _)` and keeps
+        `enemy(3, 20.0)`.
+
+        If the belief is already there and it replaces nothing, nothing happens (no
+        event). The belief is added with the source `percept`.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+            key: How many of the first arguments identify the belief
+                (Default value = None: all the beliefs with the name and arity).
+        """
+        if key is not None and not 0 <= key <= len(args):
+            raise ValueError(
+                "key must be between 0 and the number of arguments ({}), not {}".format(
+                    len(args), key
+                )
+            )
         term = self._percept(name, args)
         found = False
         for belief in self._pending_beliefs(term.literal_group()):
             if asp.unifies(term, belief):
                 found = True
-            elif replace:
+            elif key is None or all(
+                asp.unifies(a, b) for a, b in zip(term.args[:key], belief.args[:key])
+            ):
                 self._queue(asp.Trigger.removal, belief)
         if not found:
             self._queue(asp.Trigger.addition, term)
         self.wake()
+
+    def set_belief(self, name: str, *args: Any) -> None:
+        """Set a belief with a single value: the same as `update_belief(name, *args)`.
+
+        It replaces the beliefs with the same name and number of arguments. To keep
+        several values, use `add_belief`; to update one element of a set,
+        `update_belief(..., key=n)`; to leave exactly a set of values (e.g. one per
+        visible object), `set_beliefs`.
+
+        Args:
+            name: The functor of the belief.
+            *args: Its arguments: strings become atoms, and lists and tuples
+                become AgentSpeak lists.
+        """
+        self.update_belief(name, *args)
 
     def set_beliefs(self, name: str, values: Iterable[Any]) -> None:
         """Replace all the beliefs with a name, with one belief per value.
@@ -146,6 +187,8 @@ class BDIBehaviour(CyclicBehaviour):
         and `enemy(2, 7.0)`. The beliefs that don't change generate no event, those no
         longer present are removed (with no values, all of them, whatever their arity),
         and only the new ones are added: each new value triggers the `+name(...)` plans.
+        A value that changed is a new one: the old belief is removed and the new one
+        added. This is how percepts work in AgentSpeak: events tell what changed.
 
         Args:
             name: The functor of the beliefs.
