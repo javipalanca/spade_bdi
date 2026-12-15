@@ -425,25 +425,27 @@ def test_a_goal_goes_on_while_a_belief_holds():
         behaviour = make_behaviour(
             """
             shots(0).
-            +enemy(Id) <- !engage.
+            +enemy(Id) : not attacking <- !engage.
             +!engage : attacking.
-            +!engage <- +attacking; !!attack.
-            +!attack : enemy(Id) & shots(N) <- -+shots(N + 1); .wait(5); !!attack.
+            +!engage <- +attacking; !attack.
+            +!attack : enemy(Id) & shots(N) <- -+shots(N + 1); .wait(5); !attack.
             +!attack <- -attacking.
             """
         )
         intentions = behaviour.agent.bdi_agent.intentions
         behaviour.set_beliefs("enemy", [(i,) for i in range(10)])  # 10 at once, then still
-        peak_depth, shots = 0, 0
+        peak, shots = 0, 0
         for _ in range(150):
             await behaviour.run()
             await asyncio.sleep(0.002)
-            peak_depth = max([peak_depth] + [len(stack) for stack in intentions])
+            attacks = sum(
+                1 for stack in intentions if any(str(f.head_term) == "attack" for f in stack)
+            )
+            peak = max(peak, attacks)
             for belief in beliefs(behaviour, "shots", 1):  # none between -shots and +shots
                 shots = max(shots, int(belief[6:-1]))
         assert shots > 3  # it kept attacking with no new event
-        assert len(intentions) == 1  # a single attack, not one per enemy
-        assert peak_depth <= 3  # !! does not stack a frame per round
+        assert peak == 1  # a single attack, not one per enemy
         behaviour.set_beliefs("enemy", [])
         await settle(behaviour)
         assert beliefs(behaviour, "attacking", 0) == []

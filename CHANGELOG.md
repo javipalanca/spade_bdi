@@ -11,7 +11,7 @@ only in the history.
 - `update_belief(name, *args, key=None)` replaces the beliefs with the same name and number of arguments
   (`-+name(...)`); with `key=n`, only those whose first `n` arguments are the same (one element of a set).
 - Getting started: the four ways to change beliefs, and the pattern for a plan that goes on while a belief holds
-  (a goal that checks it, `!!` to loop without growing the intention stack).
+  (an event that starts a goal, which checks the belief and calls itself).
 
 ### Changed
 
