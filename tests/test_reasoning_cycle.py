@@ -447,7 +447,13 @@ def test_a_goal_goes_on_while_a_belief_holds():
         assert shots > 3  # it kept attacking with no new event
         assert peak == 1  # a single attack, not one per enemy
         behaviour.set_beliefs("enemy", [])
-        await settle(behaviour)
+        # Not settle(): the agent is idle while the loop waits in .wait(5), before it sees
+        # that there is no enemy. Wait (bounded) until the attack ends.
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 5
+        while intentions and loop.time() < deadline:
+            await behaviour.run()
+            await asyncio.sleep(0.005)
         assert beliefs(behaviour, "attacking", 0) == []
         assert len(intentions) == 0
 
