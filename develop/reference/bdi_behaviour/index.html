@@ -1043,6 +1043,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.add_belief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_belief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.update_belief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        update_belief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.set_belief" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1507,6 +1529,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.add_belief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_belief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.update_belief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        update_belief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#spade_bdi.bdi_behaviour.BDIBehaviour.set_belief" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1752,7 +1796,8 @@ change the beliefs of the agent from Python.</p>
     <div class="doc doc-contents ">
 
         <p>Run the reasoning cycle now if it is sleeping because it had nothing to do.</p>
-<p><code>set_belief</code>, <code>set_beliefs</code>, <code>remove_belief</code> and incoming messages call it.
+<p><code>add_belief</code>, <code>update_belief</code>, <code>set_belief</code>, <code>set_beliefs</code>, <code>remove_belief</code> and
+incoming messages call it.
 Call it after changing the agent state by other means (e.g. appending to
 <code>bdi_intention_buffer</code> directly), or the change is noticed after at most
 <code>IDLE_MAX_SLEEP</code> seconds.</p>
@@ -1785,6 +1830,171 @@ Call it after changing the agent state by other means (e.g. appending to
 <div class="doc doc-object doc-function">
 
 
+<h3 id="spade_bdi.bdi_behaviour.BDIBehaviour.add_belief" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">add_belief</span>
+
+
+<a href="#spade_bdi.bdi_behaviour.BDIBehaviour.add_belief" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">add_belief</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a belief, keeping the others with the same name (<code>+name(...)</code>).</p>
+<p><code>add_belief("enemy", 1)</code> and <code>add_belief("enemy", 2)</code> leave <code>enemy(1)</code> and
+<code>enemy(2)</code>. A belief the agent already has generates no event. The belief is
+added with the source <code>percept</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The functor of the belief.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>*args</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its arguments: strings become atoms, and lists and tuples
+become AgentSpeak lists.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="spade_bdi.bdi_behaviour.BDIBehaviour.update_belief" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">update_belief</span>
+
+
+<a href="#spade_bdi.bdi_behaviour.BDIBehaviour.update_belief" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">update_belief</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Update a belief: it replaces the beliefs it stands for (<code>-+name(...)</code>).</p>
+<p>Without <code>key</code>, the belief has a single value: it replaces every belief with the
+same name and number of arguments, including the values set earlier in the same
+reasoning cycle. <code>update_belief("health", 80)</code> leaves only <code>health(80)</code>.</p>
+<p>With <code>key=n</code>, it replaces only the beliefs whose first <code>n</code> arguments are the
+same: one element of a set of beliefs, identified by them.
+<code>update_belief("enemy", 7, 12.5, key=1)</code> replaces <code>enemy(7, _)</code> and keeps
+<code>enemy(3, 20.0)</code>.</p>
+<p>If the belief is already there and it replaces nothing, nothing happens (no
+event). The belief is added with the source <code>percept</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The functor of the belief.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>*args</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its arguments: strings become atoms, and lists and tuples
+become AgentSpeak lists.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>key</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How many of the first arguments identify the belief
+(Default value = None: all the beliefs with the name and arity).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="spade_bdi.bdi_behaviour.BDIBehaviour.set_belief" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">set_belief</span>
 
@@ -1795,11 +2005,11 @@ Call it after changing the agent state by other means (e.g. appending to
 
     <div class="doc doc-contents ">
 
-        <p>Set a belief of the agent.</p>
-<p>The belief has a single value: it replaces the beliefs with the same name and
-number of arguments, including the values set earlier in the same reasoning
-cycle. For beliefs with several values at once (e.g. one per visible object),
-use <code>set_beliefs</code>. The belief is added with the source <code>percept</code>.</p>
+        <p>Set a belief with a single value: the same as <code>update_belief(name, *args)</code>.</p>
+<p>It replaces the beliefs with the same name and number of arguments. To keep
+several values, use <code>add_belief</code>; to update one element of a set,
+<code>update_belief(..., key=n)</code>; to leave exactly a set of values (e.g. one per
+visible object), <code>set_beliefs</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1871,7 +2081,9 @@ become AgentSpeak lists.</p>
 <p><code>set_beliefs("enemy", [(1, 10.5), (2, 7.0)])</code> leaves exactly <code>enemy(1, 10.5)</code>
 and <code>enemy(2, 7.0)</code>. The beliefs that don't change generate no event, those no
 longer present are removed (with no values, all of them, whatever their arity),
-and only the new ones are added: each new value triggers the <code>+name(...)</code> plans.</p>
+and only the new ones are added: each new value triggers the <code>+name(...)</code> plans.
+A value that changed is a new one: the old belief is removed and the new one
+added. This is how percepts work in AgentSpeak: events tell what changed.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

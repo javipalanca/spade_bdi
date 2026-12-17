@@ -1489,39 +1489,108 @@ To use another XMPP server, remove it and use a JID and a password of that serve
 <h2 id="beliefs-from-python">Beliefs from Python<a class="headerlink" href="#beliefs-from-python" title="Permanent link">&para;</a></h2>
 <p><code>agent.bdi</code> is the behaviour that runs the program (a <a href="../../reference/bdi_behaviour/"><code>BDIBehaviour</code></a>). Use it to work with
 the beliefs of the agent from Python, for example from another behaviour that reads a sensor.</p>
-<p>Set a belief. It replaces the beliefs with the same name and number of arguments, and triggers the plans for its
-addition (<code>+car(Color)</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">)</span>
+<p>There are four ways to change the beliefs, the same as in AgentSpeak. Only the update replaces other beliefs, and
+only the ones it says:</p>
+<table>
+<thead>
+<tr>
+<th>Python</th>
+<th>AgentSpeak</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add_belief(name, *args)</code></td>
+<td><code>+name(...)</code></td>
+<td>adds the belief, keeping the others with the same name</td>
+</tr>
+<tr>
+<td><code>update_belief(name, *args)</code></td>
+<td><code>-+name(...)</code></td>
+<td>replaces the beliefs with the same name and number of arguments</td>
+</tr>
+<tr>
+<td><code>update_belief(name, *args, key=n)</code></td>
+<td><code>-name(A1..An,_,...); +name(...)</code></td>
+<td>replaces only those whose first <code>n</code> arguments are the same</td>
+</tr>
+<tr>
+<td><code>remove_belief(name, *args)</code></td>
+<td><code>-name(...)</code></td>
+<td>removes it</td>
+</tr>
+<tr>
+<td><code>set_beliefs(name, values)</code></td>
+<td>percepts</td>
+<td>leaves exactly a set of beliefs: adds the new ones, removes the missing ones</td>
+</tr>
+</tbody>
+</table>
+<p><code>set_belief(name, *args)</code> is <code>update_belief(name, *args)</code>. Every one of them triggers the plans of the beliefs it adds
+(<code>+car(Color)</code>) and removes (<code>-car(Color)</code>), and none generates an event for a belief that does not change.</p>
+<p>A belief with a single value, such as the health of a robot, is updated:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">update_belief</span><span class="p">(</span><span class="s2">&quot;health&quot;</span><span class="p">,</span> <span class="mi">80</span><span class="p">)</span>  <span class="c1"># health(80), whatever health it had</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">)</span>    <span class="c1"># the same: car(blue)</span>
+</code></pre></div>
+<p>A belief with several values, such as the friends of an agent, is added and removed one by one:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">add_belief</span><span class="p">(</span><span class="s2">&quot;friend&quot;</span><span class="p">,</span> <span class="s2">&quot;ana&quot;</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">add_belief</span><span class="p">(</span><span class="s2">&quot;friend&quot;</span><span class="p">,</span> <span class="s2">&quot;luis&quot;</span><span class="p">)</span>    <span class="c1"># friend(ana) and friend(luis)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;friend&quot;</span><span class="p">,</span> <span class="s2">&quot;ana&quot;</span><span class="p">)</span>  <span class="c1"># friend(luis)</span>
+</code></pre></div>
+<p>To change one element of such a set, tell <code>update_belief</code> how many arguments identify it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">update_belief</span><span class="p">(</span><span class="s2">&quot;distance&quot;</span><span class="p">,</span> <span class="s2">&quot;ana&quot;</span><span class="p">,</span> <span class="mf">12.5</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># replaces distance(ana, _), keeps distance(luis, _)</span>
 </code></pre></div>
 <p>Read the first belief with a name, or the first belief of each name:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">)</span>        <span class="c1"># &#39;car(blue)&#39;</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief_value</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">)</span>  <span class="c1"># (&#39;blue&#39;,)</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">()</span>            <span class="c1"># [&#39;car(blue)&#39;]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">)</span>        <span class="c1"># &#39;car(blue)&#39;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_belief_value</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">)</span>  <span class="c1"># (&#39;blue&#39;,)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">get_beliefs</span><span class="p">()</span>            <span class="c1"># [&#39;car(blue)&#39;]</span>
 </code></pre></div>
 <p><code>get_belief_value()</code> returns the arguments of the belief as a tuple of strings, keeping the commas and nested terms
 of each argument. It returns an empty tuple for a belief without arguments and <code>None</code> if there is no belief with that
 name. If the beliefs with that name were all removed, <code>get_belief()</code> and <code>get_belief_value()</code> raise
 <code>BeliefNotInitiated</code>.</p>
 <p>The arguments can be strings (which become atoms), numbers, and lists or tuples (which become AgentSpeak lists):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">,</span> <span class="s2">&quot;valencia&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;madrid&quot;</span><span class="p">,</span> <span class="s2">&quot;zaragoza&quot;</span><span class="p">],</span> <span class="mi">350</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_belief</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">,</span> <span class="s2">&quot;valencia&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;madrid&quot;</span><span class="p">,</span> <span class="s2">&quot;zaragoza&quot;</span><span class="p">],</span> <span class="mi">350</span><span class="p">)</span>
 </code></pre></div>
 <p>Remove a belief:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">remove_belief</span><span class="p">(</span><span class="s2">&quot;car&quot;</span><span class="p">,</span> <span class="s2">&quot;blue&quot;</span><span class="p">)</span>
 </code></pre></div>
-<p>For a belief with several values at once (for example, one per visible object), set them all with <code>set_beliefs()</code>.
-It leaves exactly those beliefs: the values that don't change generate no event, those no longer present are removed
-(with no values, all of them), and only the new ones trigger the <code>+name(...)</code> plans:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_beliefs</span><span class="p">(</span><span class="s2">&quot;enemy&quot;</span><span class="p">,</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">)])</span>  <span class="c1"># enemy(1, 10.5) and enemy(2, 7.0)</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_beliefs</span><span class="p">(</span><span class="s2">&quot;enemy&quot;</span><span class="p">,</span> <span class="p">[])</span>                     <span class="c1"># no enemy beliefs</span>
+<p>When the environment tells the whole set at once (for example, one belief per visible object), use <code>set_beliefs()</code>.
+It works as the percepts of AgentSpeak: the values that don't change generate no event, those no longer present are
+removed (with no values, all of them), and only the new ones trigger the <code>+name(...)</code> plans. A value that changes is
+removed and added again:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_beliefs</span><span class="p">(</span><span class="s2">&quot;enemy&quot;</span><span class="p">,</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">)])</span>  <span class="c1"># enemy(1, 10.5) and enemy(2, 7.0)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">agent</span><span class="o">.</span><span class="n">bdi</span><span class="o">.</span><span class="n">set_beliefs</span><span class="p">(</span><span class="s2">&quot;enemy&quot;</span><span class="p">,</span> <span class="p">[])</span>                     <span class="c1"># no enemy beliefs</span>
 </code></pre></div>
-<p><code>set_belief()</code> keeps a single value even if you call it several times in the same reasoning cycle:
-<code>set_belief("health", 90)</code> and then <code>set_belief("health", 80)</code> leave only <code>health(80)</code>, and both trigger the
+<p><code>update_belief()</code> keeps a single value even if you call it several times in the same reasoning cycle:
+<code>update_belief("health", 90)</code> and then <code>update_belief("health", 80)</code> leave only <code>health(80)</code>, and both trigger the
 <code>+health(H)</code> plans.</p>
-<p>The beliefs set from Python have the source <code>percept</code>: for the agent, they come from its environment.</p>
+<p>Events tell what changed, not what is still true. A plan that must go on while a belief holds (for example, attacking
+an enemy while it is in sight) starts with the event and goes on as a goal that checks the belief in its context:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>+enemy(Id) : not attacking &lt;- !engage.
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>+!engage : attacking.                   // already attacking: nothing to do
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>+!engage &lt;- +attacking; !attack.
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>+!attack : enemy(Id) &lt;- .print(&quot;attacking&quot;, Id); .wait(200); !attack.
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>+!attack &lt;- -attacking.
+</code></pre></div>
+<ul>
+<li><code>not attacking</code> in the context of <code>+enemy(Id)</code> discards the events that arrive during the attack without creating
+  an intention for each one.</li>
+<li>The check is repeated in a goal (<code>!engage</code>): several enemies can arrive in the same reasoning cycle, and the
+  contexts of their plans are all checked before any of them adds <code>attacking</code>. An intention runs until it waits, so
+  the first <code>!engage</code> adds <code>attacking</code> before the next one checks it.</li>
+<li>The loop is a goal that calls itself. The interpreter keeps one frame per round in the intention while the attack
+  goes on and frees them all when it ends. <code>!!attack</code> would not keep them, but it moves the loop to the end of the
+  queue of intentions every round: with many intentions it runs much later.
+The beliefs set from Python have the source <code>percept</code>: for the agent, they come from its environment.</li>
+</ul>
 <h2 id="the-reasoning-cycle">The reasoning cycle<a class="headerlink" href="#the-reasoning-cycle" title="Permanent link">&para;</a></h2>
 <p>The <code>BDIBehaviour</code> runs one reasoning cycle after another while there is work to do: new beliefs, messages, or
-intentions that can go on. When there is none, it sleeps until a belief changes (<code>set_belief()</code>, <code>set_beliefs()</code>,
-<code>remove_belief()</code>), a message arrives or a <code>.wait(ms)</code> ends, so idle agents don't use the CPU. It checks again at
+intentions that can go on. When there is none, it sleeps until a belief changes (<code>add_belief()</code>, <code>update_belief()</code>,
+<code>set_belief()</code>, <code>set_beliefs()</code>, <code>remove_belief()</code>), a message arrives or a <code>.wait(ms)</code> ends, so idle agents don't use the CPU. It checks again at
 least every <code>BDIBehaviour.IDLE_MAX_SLEEP</code> seconds (0.1 by default). If you change the state of the agent by other
 means (for example, appending to <code>agent.bdi_intention_buffer</code>), call <code>agent.bdi.wake()</code>.</p>
 <p>When a plan fails (a subgoal without an applicable plan, a test goal without a matching belief, or an action that
