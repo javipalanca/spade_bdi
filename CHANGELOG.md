@@ -3,6 +3,20 @@
 All the changes of each version, in detail. The [history](HISTORY.md) summarizes them. The changes before 0.4.0 are
 only in the history.
 
+## [Unreleased]
+
+### Added
+
+- `add_belief(name, *args)` adds a belief and keeps the others with the same name (`+name(...)`).
+- `update_belief(name, *args, key=None)` replaces the beliefs with the same name and number of arguments
+  (`-+name(...)`); with `key=n`, only those whose first `n` arguments are the same (one element of a set).
+- Getting started: the four ways to change beliefs, and the pattern for a plan that goes on while a belief holds
+  (an event that starts a goal, which checks the belief and calls itself).
+
+### Changed
+
+- `set_belief()` is documented as `update_belief()`: it still replaces, as in 0.4.0.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

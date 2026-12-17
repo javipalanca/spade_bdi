@@ -1,5 +1,10 @@
 # History
 
+## Unreleased
+
+- Beliefs as in AgentSpeak: `add_belief()` (`+`, keeps the others), `update_belief()` (`-+`, with `key=n` for one
+  element of a set), `remove_belief()` (`-`) and `set_beliefs()` (percepts). `set_belief()` is `update_belief()`.
+
 ## 0.4.0 (2026-12-11)
 
 The most important changes; all the details are in the
